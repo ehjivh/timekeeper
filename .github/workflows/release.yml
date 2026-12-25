@@ -231,6 +231,7 @@ jobs:
               -p:Version="$VER" \
               -o "$PUB_DIR"
 
+            chmod +x packaging/macos/build-dmg.sh
             ./packaging/macos/build-dmg.sh \
               --publish-dir "$PUB_DIR" \
               --output-dir "$OUT_DIR" \
