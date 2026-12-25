@@ -1,6 +1,6 @@
 # Microsoft Store 提出手順（MSIX）
 
-本書は `TimeKeeper`（表示名: `タイムキーパー`）を MSIX パッケージ（`.msixupload`）として Microsoft Store に公開する手順をまとめたものです。
+本書は `TimeKeeper`（Microsoft Store 表示名: `Time_Keeper`）を MSIX パッケージ（`.msixupload`）として Microsoft Store に公開する手順をまとめたものです。
 
 > **識別情報の既定値:** Publisher / PublisherDisplayName は開発者アカウント値（AstroFrame と同一）である `CN=6FF133DD-3322-4764-A9BC-3AC5510DAB0D` / `Tatsuki` を既定値として設定済みです。Identity Name の既定値は `Tatsuki.TimeKeeper` です。Partner Center で予約したアプリの製品 ID 画面に表示される値と異なる場合は、ワークフロー入力または環境変数で上書きしてください。
 
@@ -8,7 +8,7 @@
 
 1. [Microsoft Partner Center](https://partner.microsoft.com/dashboard) にサインインします。
 2. **アプリとゲーム** → **新しい製品** → **MSIX または PWA アプリ** を選択します。
-3. アプリ名を予約します（例: `タイムキーパー` または任意の公開名）。
+3. アプリ名を予約します（本アプリは `Time_Keeper` として予約済み。「タイムキーパー」は予約できなかった）。マニフェストの `Package/Properties/DisplayName` は予約名と完全一致させること。
 4. 作成したアプリの詳細画面を開き、**製品管理** → **製品 ID**（Product identity）を確認します。
 
 ## 2. 識別情報 3 値の取得

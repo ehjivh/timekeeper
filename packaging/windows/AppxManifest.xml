@@ -18,7 +18,7 @@
     ProcessorArchitecture="{{PROCESSOR_ARCHITECTURE}}" />
 
   <Properties>
-    <DisplayName>タイムキーパー</DisplayName>
+    <DisplayName>Time_Keeper</DisplayName>
     <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -40,7 +40,7 @@
       Executable="TimeKeeper.exe"
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="タイムキーパー"
+        DisplayName="Time_Keeper"
         Description="学術会議向けタイマー（チャイム通知機能付き）"
         BackgroundColor="#000000"
         Square150x150Logo="Assets\Square150x150Logo.png"

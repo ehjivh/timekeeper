@@ -3,7 +3,7 @@
 学術会議向けタイマー「Time Keeper」（原作者: Ichiro Maruta、MIT ライセンス）の Windows / macOS 用ネイティブアプリです。チャイム通知とテーマ切替を備え、HTML 版（`web/`）と同等の基本機能を提供します。
 
 - アプリ名: `TimeKeeper`
-- 表示名: `タイムキーパー`
+- Microsoft Store 表示名: `Time_Keeper`（「タイムキーパー」は予約できなかったため）
 - 対象 OS: Windows 10/11（x64 / arm64）、macOS 12 以降（Apple Silicon arm64 / Intel x64）
 - 技術構成: .NET 11（`net11.0`）、Avalonia 12.2.2（単一 UI / コードビハインド実装）
 
