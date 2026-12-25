@@ -1,0 +1,87 @@
+name: Migrate HTML version into web folder (one-time)
+
+# 手動実行のみ（1回限りの移行ワークフロー。既に移行済みなら何もしない）
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    name: Move legacy root HTML files into web/
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Migrate HTML files to web/ (idempotent)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TARGETS=(
+            "index.html"
+            "manifest.webmanifest"
+            "favicon.svg"
+            "README.md"
+            "bootstrap"
+            "css"
+            "js"
+            "theme"
+            "wav"
+            "icon"
+            "font"
+          )
+
+          # 既に移行済みかどうかを判定する
+          MOVED_ANY=0
+          if [[ -f "web/index.html" ]]; then
+            REMAINING=0
+            for item in "${TARGETS[@]}"; do
+              if [[ -e "$item" ]]; then
+                REMAINING=1
+                break
+              fi
+            done
+            if [[ "$REMAINING" -eq 0 ]]; then
+              echo "Already migrated into web/. Nothing to do."
+              exit 0
+            fi
+          fi
+
+          mkdir -p web
+
+          for item in "${TARGETS[@]}"; do
+            if [[ -e "$item" && ! -e "web/${item}" ]]; then
+              git mv "$item" "web/${item}"
+              MOVED_ANY=1
+            fi
+          done
+
+          if [[ -f "LICENSE" && ! -f "web/LICENSE" ]]; then
+            cp "LICENSE" "web/LICENSE"
+            git add "web/LICENSE"
+            MOVED_ANY=1
+          fi
+
+          SELF_PATH=".github/workflows/migrate-web.yml"
+          if [[ -f "$SELF_PATH" ]]; then
+            git rm "$SELF_PATH"
+            MOVED_ANY=1
+          fi
+
+          if [[ "$MOVED_ANY" -eq 0 ]]; then
+            echo "No changes required."
+            exit 0
+          fi
+
+          if git diff --cached --quiet; then
+            echo "No staged changes to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: migrate HTML version into web/ directory"
+          git push
