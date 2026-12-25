@@ -104,6 +104,11 @@ with open(out_path, "w", encoding="utf-8") as f:
     f.write(content)
 PY
 
+# Ad-hoc code signing so the app can launch on Apple Silicon / Gatekeeper
+# (not Developer ID signing or notarization; first launch may still need right-click > Open)
+codesign --force --deep --sign - "$APP_DIR"
+codesign --verify --deep --strict "$APP_DIR"
+
 # Add /Applications symlink for drag-and-drop installation
 ln -s /Applications "${WORK_DIR}/stage/Applications"
 
@@ -115,5 +120,5 @@ hdiutil create \
   -format UDZO \
   "$DMG_PATH"
 
-echo "WARNING: macOS app bundle and DMG are UNSIGNED and NOT NOTARIZED."
+echo "NOTE: macOS app is ad-hoc signed only; NOT Developer ID signed or notarized."
 echo "Created DMG: $DMG_PATH"

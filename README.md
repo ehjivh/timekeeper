@@ -92,7 +92,14 @@ python3 tools/generate_icons.py --target macos --output dist/icons-mac
    - `03-TimeKeeper-<version>-windows.msixupload`
    - `04-TimeKeeper-<version>-macos-arm64.dmg`
    - `05-TimeKeeper-<version>-macos-x64.dmg`
+   - `06-TimeKeeper-<version>-windows-sideload.cer`（MSIX手動インストール用証明書）
    - `99-SHA256SUMS.txt`
+
+### インストール方法
+
+- **Windows ポータブル版**: `01`（x64）または `02`（arm64）の zip を展開し、`TimeKeeper.exe` を実行します。
+- **Windows MSIX版**: 先に `06-...-sideload.cer` をダブルクリックし、「ローカルコンピューター」の「信頼されたルート証明機関」または「信頼されたユーザー」へインストールしてから、`03-...msixupload` 内の `.msixbundle` をダブルクリックしてインストールします。証明書はリリースごとにCIで生成される自己署名証明書のため、更新のたびに新しい証明書の登録が必要です。Microsoft Store経由の場合はこの手順は不要です。
+- **macOS版**: `04`（Apple Silicon）または `05`（Intel）の DMG を開き、`TimeKeeper.app` を Applications へドラッグします。アドホック署名のみで公証されていないため、初回起動時に警告が出た場合は右クリック→「開く」を選択してください。
 
 macOS 向け `.app` / `.dmg` は**コード署名および Apple 公証なし**でビルドされます。初回起動時に Gatekeeper の警告が表示される場合は、Finder で右クリックして「開く」を選択するか、システム設定の「プライバシーとセキュリティ」から許可してください。
 
