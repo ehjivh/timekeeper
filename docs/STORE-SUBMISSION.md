@@ -2,7 +2,7 @@
 
 本書は `TimeKeeper`（表示名: `タイムキーパー`）を MSIX パッケージ（`.msixupload`）として Microsoft Store に公開する手順をまとめたものです。
 
-> **重要:** `packaging/windows/build-msix.ps1` の既定値（`TimeKeeper.TestDev` / `CN=TimeKeeperTestDev` / `TimeKeeper Test Publisher (Not for Store)`）は**ローカルおよび CI のテスト専用**です。Microsoft Store へ提出するパッケージには必ず Partner Center で発行された正規の識別情報を設定してください。
+> **識別情報の既定値:** Publisher / PublisherDisplayName は開発者アカウント値（AstroFrame と同一）である `CN=6FF133DD-3322-4764-A9BC-3AC5510DAB0D` / `Tatsuki` を既定値として設定済みです。Identity Name の既定値は `Tatsuki.TimeKeeper` です。Partner Center で予約したアプリの製品 ID 画面に表示される値と異なる場合は、ワークフロー入力または環境変数で上書きしてください。
 
 ## 1. Partner Center での準備と名前予約
 
@@ -31,19 +31,19 @@
 2. **Run workflow** をクリックし、以下を入力します。
    - `version`: 公開版数（例: `1.0.0`。MSIX では自動で `1.0.0.0` に正規化されます）
    - `create_release`: GitHub Release を同時作成する場合は `true`
-   - `store_identity_name`: 手順 2 で控えた Name
-   - `store_identity_publisher`: 手順 2 で控えた Publisher
-   - `store_publisher_display_name`: 手順 2 で控えた PublisherDisplayName
+   - `store_identity_name`: 既定値 `Tatsuki.TimeKeeper`（製品 ID 画面の値と異なる場合のみ変更）
+   - `store_identity_publisher`: 既定値 `CN=6FF133DD-3322-4764-A9BC-3AC5510DAB0D`
+   - `store_publisher_display_name`: 既定値 `Tatsuki`
 3. 完了後、成果物から以下の Store 提出用ファイルを取得します。
-   - `05-TimeKeeper-<version>-windows.msixbundle`
-   - `06-TimeKeeper-<version>-windows.msixupload`
+   - `03-TimeKeeper-<version>-windows.msixupload`
 
 ### 方法 B: Windows 上でのローカルビルド
 
 ```powershell
-$env:MSIX_IDENTITY_NAME = "<Partner Center の Name>"
-$env:MSIX_IDENTITY_PUBLISHER = "<Partner Center の Publisher>"
-$env:MSIX_PUBLISHER_DISPLAY_NAME = "<Partner Center の PublisherDisplayName>"
+# 既定値（Tatsuki.TimeKeeper / CN=6FF133DD-3322-4764-A9BC-3AC5510DAB0D / Tatsuki）でよい場合は設定不要
+$env:MSIX_IDENTITY_NAME = "Tatsuki.TimeKeeper"
+$env:MSIX_IDENTITY_PUBLISHER = "CN=6FF133DD-3322-4764-A9BC-3AC5510DAB0D"
+$env:MSIX_PUBLISHER_DISPLAY_NAME = "Tatsuki"
 
 dotnet publish src/TimeKeeper/TimeKeeper.csproj -c Release -r win-x64 --self-contained true -o dist/win-x64
 ./packaging/windows/build-msix.ps1 `
@@ -65,7 +65,7 @@ Store へ提出するパッケージは提出後に Microsoft 側で再署名さ
 ## 4. Partner Center へのアップロードと提出
 
 1. Partner Center で新しい申請（Submission）を作成します。
-2. **パッケージ** 画面で `06-TimeKeeper-<version>-windows.msixupload`（x64 / arm64 両方を含むバンドル入り）をアップロードします。
+2. **パッケージ** 画面で `03-TimeKeeper-<version>-windows.msixupload`（x64 / arm64 両方を含むバンドル入り）をアップロードします。
 3. **プロパティ** でカテゴリ（例: 生産性 / ユーティリティとツール）と `runFullTrust`（デスクトップ ブリッジ / フル トラスト アプリ）の利用理由を簡潔に記載します。
    - 例: 「学術会議向けデスクトップタイマーとして、チャイム音声の再生および計測中の画面スリープ抑止を行うためフル トラスト実行が必要です。」
 4. **ストア登録情報**（日本語）にアプリ名・説明文・スクリーンショットを登録します。

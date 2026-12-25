@@ -118,10 +118,12 @@ $ver = Resolve-NormalizedMsixVersion -InputVersion $Version
 $displayVersion = $ver.Display
 $msixVersion = $ver.Msix
 
-# Identity values: parameter -> environment variable -> test-only defaults
-$testDefaultName = "TimeKeeper.TestDev"
-$testDefaultPublisher = "CN=TimeKeeperTestDev"
-$testDefaultDisplay = "TimeKeeper Test Publisher (Not for Store)"
+# Identity values: parameter -> environment variable -> Store defaults
+# Publisher / PublisherDisplayName are the developer account values (same as AstroFrame).
+# Identity Name must match the app reserved in Partner Center; override via parameter/env if it differs.
+$testDefaultName = "Tatsuki.TimeKeeper"
+$testDefaultPublisher = "CN=6FF133DD-3322-4764-A9BC-3AC5510DAB0D"
+$testDefaultDisplay = "Tatsuki"
 
 if ([string]::IsNullOrWhiteSpace($IdentityName)) {
     $IdentityName = if ($env:MSIX_IDENTITY_NAME) { $env:MSIX_IDENTITY_NAME } else { $testDefaultName }
@@ -133,9 +135,7 @@ if ([string]::IsNullOrWhiteSpace($PublisherDisplayName)) {
     $PublisherDisplayName = if ($env:MSIX_PUBLISHER_DISPLAY_NAME) { $env:MSIX_PUBLISHER_DISPLAY_NAME } else { $testDefaultDisplay }
 }
 
-if ($IdentityName -eq $testDefaultName -or $IdentityPublisher -eq $testDefaultPublisher) {
-    Write-Warning "Using TEST-ONLY MSIX Identity values ($IdentityName / $IdentityPublisher). Do NOT upload this package to Microsoft Store."
-}
+Write-Host "MSIX Identity: $IdentityName / $IdentityPublisher / $PublisherDisplayName"
 
 if ([string]::IsNullOrWhiteSpace($MsixFileName)) {
     $MsixFileName = "TimeKeeper-$displayVersion-windows-$Architecture.msix"

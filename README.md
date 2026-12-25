@@ -85,16 +85,13 @@ python3 tools/generate_icons.py --target macos --output dist/icons-mac
 
 1. Actions タブで **Build and Release TimeKeeper** を選びます。
 2. 必要に応じて `version`（3部 `X.Y.Z` または 4部 `X.Y.Z.W`）と `create_release` を指定します。
-3. Microsoft Store 用パッケージを作る場合は、`store_identity_name` / `store_identity_publisher` / `store_publisher_display_name` を指定します（未指定時はテスト用の既定値になります）。
+3. Microsoft Store 用の識別情報は既定値として設定済みです（Identity Name `Tatsuki.TimeKeeper`、Publisher `CN=6FF133DD-3322-4764-A9BC-3AC5510DAB0D`、PublisherDisplayName `Tatsuki`）。Partner Center の製品 ID 画面の値と異なる場合は `store_identity_name` 等の入力で上書きしてください。
 4. ワークフローは以下を生成します。
    - `01-TimeKeeper-<version>-windows-x64.zip`
    - `02-TimeKeeper-<version>-windows-arm64.zip`
-   - `03-TimeKeeper-<version>-windows-x64.msix`
-   - `04-TimeKeeper-<version>-windows-arm64.msix`
-   - `05-TimeKeeper-<version>-windows.msixbundle`
-   - `06-TimeKeeper-<version>-windows.msixupload`
-   - `07-TimeKeeper-<version>-macos-arm64.dmg`
-   - `08-TimeKeeper-<version>-macos-x64.dmg`
+   - `03-TimeKeeper-<version>-windows.msixupload`
+   - `04-TimeKeeper-<version>-macos-arm64.dmg`
+   - `05-TimeKeeper-<version>-macos-x64.dmg`
    - `99-SHA256SUMS.txt`
 
 macOS 向け `.app` / `.dmg` は**コード署名および Apple 公証なし**でビルドされます。初回起動時に Gatekeeper の警告が表示される場合は、Finder で右クリックして「開く」を選択するか、システム設定の「プライバシーとセキュリティ」から許可してください。
