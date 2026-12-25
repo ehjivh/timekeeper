@@ -1,0 +1,313 @@
+name: Build and Release TimeKeeper
+
+# 手動実行のみ（自動トリガなし）
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版数（3部 X.Y.Z または 4部 X.Y.Z.W。空欄時は Directory.Build.props を使用）"
+        required: false
+        type: string
+        default: ""
+      create_release:
+        description: "GitHub Release を作成する（既存タグ/リリースがあれば失敗）"
+        required: false
+        type: boolean
+        default: false
+      store_identity_name:
+        description: "MSIX Identity Name（未指定時はテスト用既定値）"
+        required: false
+        type: string
+        default: ""
+      store_identity_publisher:
+        description: "MSIX Identity Publisher（未指定時はテスト用既定値）"
+        required: false
+        type: string
+        default: ""
+      store_publisher_display_name:
+        description: "MSIX PublisherDisplayName（未指定時はテスト用既定値）"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    name: Core SelfTest (Ubuntu)
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve_version.outputs.version }}
+      msix_version: ${{ steps.resolve_version.outputs.msix_version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Resolve and validate version
+        id: resolve_version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os, re, xml.etree.ElementTree as ET
+
+          raw = (os.environ.get("INPUT_VERSION") or "").strip()
+          if not raw:
+              tree = ET.parse("Directory.Build.props")
+              el = tree.find("./PropertyGroup/Version")
+              if el is None or not (el.text or "").strip():
+                  raise SystemExit("Version not found in Directory.Build.props")
+              raw = el.text.strip()
+
+          if not re.fullmatch(r"\d+\.\d+\.\d+(\.\d+)?", raw):
+              raise SystemExit(f"Invalid version format: {raw!r} (expected X.Y.Z or X.Y.Z.W)")
+
+          parts = [int(p) for p in raw.split(".")]
+          for p in parts:
+              if not (0 <= p <= 65535):
+                  raise SystemExit(f"Version segment out of MSIX range (0..65535): {p}")
+
+          msix = ".".join(str(p) for p in (parts + ([0] if len(parts) == 3 else [])))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version={raw}\n")
+              out.write(f"msix_version={msix}\n")
+          print(f"Resolved version={raw}, msix_version={msix}")
+          PY
+
+      - name: Run TimeKeeper.SelfTest
+        run: dotnet run --project tests/TimeKeeper.SelfTest/TimeKeeper.SelfTest.csproj -c Release
+
+  windows:
+    name: Build Windows (x64 / arm64, ZIP / MSIX / MSIXUPLOAD)
+    needs: selftest
+    runs-on: windows-latest
+    env:
+      APP_VERSION: ${{ needs.selftest.outputs.version }}
+      MSIX_VERSION: ${{ needs.selftest.outputs.msix_version }}
+      MSIX_IDENTITY_NAME: ${{ inputs.store_identity_name }}
+      MSIX_IDENTITY_PUBLISHER: ${{ inputs.store_identity_publisher }}
+      MSIX_PUBLISHER_DISPLAY_NAME: ${{ inputs.store_publisher_display_name }}
+      MSIX_CERT_BASE64: ${{ secrets.MSIX_CERT_BASE64 }}
+      MSIX_CERT_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow for icon generation
+        run: python -m pip install --upgrade pillow
+
+      - name: Generate application icon (.ico)
+        shell: pwsh
+        run: |
+          $icoDir = Join-Path $env:RUNNER_TEMP "tk-ico"
+          python tools/generate_icons.py --target windows --output $icoDir
+          if ($LASTEXITCODE -ne 0) { throw "Icon generation failed." }
+
+      - name: Publish and package Windows artifacts
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = "Stop"
+
+          $ver = $env:APP_VERSION
+          $icoPath = Join-Path $env:RUNNER_TEMP "tk-ico\app.ico"
+          $outDir = Join-Path $env:GITHUB_WORKSPACE "dist-windows"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          $targets = @(
+            @{ Rid = "win-x64";   Arch = "x64";   ZipName = "01-TimeKeeper-$ver-windows-x64.zip";   MsixName = "03-TimeKeeper-$ver-windows-x64.msix" },
+            @{ Rid = "win-arm64"; Arch = "arm64"; ZipName = "02-TimeKeeper-$ver-windows-arm64.zip"; MsixName = "04-TimeKeeper-$ver-windows-arm64.msix" }
+          )
+
+          foreach ($t in $targets) {
+            $pubDir = Join-Path $env:RUNNER_TEMP "publish-$($t.Rid)"
+            dotnet publish src/TimeKeeper/TimeKeeper.csproj `
+              -c Release `
+              -r $t.Rid `
+              --self-contained true `
+              -p:Version=$ver `
+              -p:ApplicationIcon=$icoPath `
+              -o $pubDir
+            if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $($t.Rid)." }
+
+            $zipPath = Join-Path $outDir $t.ZipName
+            if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+            Compress-Archive -Path (Join-Path $pubDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+
+            & ./packaging/windows/build-msix.ps1 `
+              -PublishDir $pubDir `
+              -OutputDir $outDir `
+              -Architecture $t.Arch `
+              -Version $ver `
+              -MsixFileName $t.MsixName `
+              -SkipMsixUpload `
+              -PythonExe "python"
+          }
+
+          & ./packaging/windows/build-msixbundle.ps1 `
+            -MsixDir $outDir `
+            -OutputDir $outDir `
+            -BundleFileName "05-TimeKeeper-$ver-windows.msixbundle" `
+            -UploadFileName "06-TimeKeeper-$ver-windows.msixupload"
+
+          $sumPath = Join-Path $outDir "SHA256SUMS-windows.txt"
+          $lines = Get-ChildItem -Path $outDir -File |
+            Where-Object { $_.Name -ne "SHA256SUMS-windows.txt" } |
+            Sort-Object Name |
+            ForEach-Object {
+              $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              "$hash  $($_.Name)"
+            }
+          [System.IO.File]::WriteAllLines($sumPath, $lines, (New-Object System.Text.UTF8Encoding($false)))
+          Get-Content $sumPath
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-artifacts
+          path: dist-windows/*
+          if-no-files-found: error
+
+  macos:
+    name: Build macOS (arm64 / x64, DMG - unsigned/unnotarized)
+    needs: selftest
+    runs-on: macos-latest
+    env:
+      APP_VERSION: ${{ needs.selftest.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow for icon generation
+        run: python3 -m pip install --upgrade pillow
+
+      - name: Publish and package macOS DMG artifacts (unsigned, not notarized)
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${APP_VERSION}"
+          OUT_DIR="${GITHUB_WORKSPACE}/dist-macos"
+          mkdir -p "$OUT_DIR"
+
+          echo "::warning::macOS artifacts (.app / .dmg) are built WITHOUT code signing or notarization."
+
+          for entry in \
+            "osx-arm64:arm64:07-TimeKeeper-${VER}-macos-arm64.dmg" \
+            "osx-x64:x64:08-TimeKeeper-${VER}-macos-x64.dmg"
+          do
+            IFS=":" read -r RID ARCH DMG_NAME <<< "$entry"
+            PUB_DIR="${RUNNER_TEMP}/publish-${RID}"
+            dotnet publish src/TimeKeeper/TimeKeeper.csproj \
+              -c Release \
+              -r "$RID" \
+              --self-contained true \
+              -p:Version="$VER" \
+              -o "$PUB_DIR"
+
+            ./packaging/macos/build-dmg.sh \
+              --publish-dir "$PUB_DIR" \
+              --output-dir "$OUT_DIR" \
+              --arch "$ARCH" \
+              --version "$VER" \
+              --dmg-name "$DMG_NAME"
+          done
+
+          (
+            cd "$OUT_DIR"
+            shasum -a 256 07-*.dmg 08-*.dmg | sort -k2 > SHA256SUMS-macos.txt
+            cat SHA256SUMS-macos.txt
+          )
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-artifacts
+          path: dist-macos/*
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: [selftest, windows, macos]
+    if: ${{ inputs.create_release }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APP_VERSION: ${{ needs.selftest.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Merge SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          cat SHA256SUMS-windows.txt SHA256SUMS-macos.txt | sort -k2 > 99-SHA256SUMS.txt
+          rm -f SHA256SUMS-windows.txt SHA256SUMS-macos.txt
+          ls -la
+          cat 99-SHA256SUMS.txt
+
+      - name: Fail if tag or release already exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="v${APP_VERSION}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "::error::Tag ${TAG} already exists on origin. Refusing to overwrite."
+            exit 1
+          fi
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "::error::GitHub Release ${TAG} already exists. Refusing to overwrite."
+            exit 1
+          fi
+
+      - name: Create GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="v${APP_VERSION}"
+          NOTES_FILE="docs/release-notes/${TAG}.md"
+          if [[ -f "$NOTES_FILE" ]]; then
+            gh release create "$TAG" release-assets/* \
+              --title "TimeKeeper ${TAG}" \
+              --notes-file "$NOTES_FILE"
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "TimeKeeper ${TAG}" \
+              --generate-notes
+          fi
