@@ -1,0 +1,115 @@
+# タイムキーパー (TimeKeeper)
+
+学術会議向けタイマー「Time Keeper」（原作者: Ichiro Maruta、MIT ライセンス）の Windows / macOS 用ネイティブアプリです。チャイム通知とテーマ切替を備え、HTML 版（`web/`）と同等の基本機能を提供します。
+
+- アプリ名: `TimeKeeper`
+- 表示名: `タイムキーパー`
+- 対象 OS: Windows 10/11（x64 / arm64）、macOS 12 以降（Apple Silicon arm64 / Intel x64）
+- 技術構成: .NET 11（`net11.0`）、Avalonia 12.2.2（単一 UI / コードビハインド実装）
+
+## 機能
+
+- **状態管理**: 待機（`STANDBY`）/ 開始（状態表示は空）/ 一時停止（`PAUSED`）
+- **時刻入力**: 初期時刻（既定 `0:00`）、ベル1（`15:00`）、ベル2（`20:00`）、ベル3（`25:00`）。`[-]H:MM:SS` / `[-]MM:SS` / 秒のみに対応し、負値でカウントダウンになります。
+- **時刻表示**: 負の時間は切り上げ表示（例: `-0.5` 秒は `−00:01`、0 到達で `00:00`）、1時間以上は `H:MM:SS`、マイナス記号は `−`（U+2212）を使用します。
+- **ベル通知**: 開始中にベル時刻を通過した瞬間にチャイム1/2/3を再生し、フェーズを 1/2/3 に進めます。一時停止を挟んでも二重に鳴りません。時刻の強制設定で飛び越えたベルは鳴りません。
+- **メッセージ**: 1行の編集可能メッセージ（既定: `クリックしてメッセージを編集`）。時刻の下に太字・中央揃えで表示します。
+- **音声チェック**: チャイム1を再生して音量を確認できます。
+- **時刻の強制設定**: 時刻表示のダブルクリックで設定ダイアログを開きます。
+- **テーマ（3種）**:
+  - `標準`: 黒背景・白文字
+  - `例`: フェーズ2で黄文字、フェーズ3で赤背景
+  - `信号機`: フェーズ0 `ForestGreen` / フェーズ1 `DarkOrange` / フェーズ2 `FireBrick` / フェーズ3 赤
+- **設定の自動保存**: 初期時刻・ベル3つ・メッセージ・テーマを `ApplicationData/TimeKeeper/settings.json` に自動保存し、起動時に復元します。破損した設定ファイルは既定値で起動します。
+- **全画面表示とスリープ抑止**: ボタン / `F11` で切替、`Esc` で解除できます。開始中は画面スリープを抑止します（Windows: `SetThreadExecutionState`、macOS: `caffeinate`）。
+
+## 使い方
+
+1. 上部ツールバーで初期時刻・ベル1〜3を入力します（カウントダウン例: 初期 `-15:00`、ベル1 `-10:00`、ベル2 `-5:00`、ベル3 `0:00`）。
+2. 「音声チェック」でチャイム音量を確認します。
+3. 「開始」または `Space` キーで計測を始めます。「一時停止」で停止、「待機」で初期時刻・フェーズ0に戻ります。
+4. 計測中に時刻表示をダブルクリックすると、任意の時刻へ変更できます。
+
+### キーボード操作
+
+| キー | 動作 |
+|---|---|
+| `Space` | 開始 / 一時停止の切替（待機中は開始。入力欄フォーカス中は無効） |
+| `F11` | 全画面表示の切替 |
+| `Esc` | 全画面表示の解除 |
+
+### 設定ファイルの保存先
+
+- Windows: `%APPDATA%\TimeKeeper\settings.json`
+- macOS: `~/Library/Application Support/TimeKeeper/settings.json`
+
+## 対象外の機能（OBS 連携）
+
+**OBS Studio との連携機能（シーン名 `:standby` / `:start` / `:pause` 連動）は、ネイティブ版では対象外です。** OBS のブラウザソースからタイマーを制御したい場合は、`web/` の HTML 版をご利用ください。
+
+## HTML 版（`web/`）との関係
+
+リポジトリ内の `web/` には原作者の HTML 版 Time Keeper をそのまま保持しています。ネイティブ版ではチャイム音源を複製せず、`web/wav/chime1.mp3`〜`chime3.mp3` をビルド時のリンク（`AvaloniaResource`）で埋め込んでいます。GitHub Pages では `web/` を公開し、ルートの `index.html` は旧 URL から `web/` へ転送します。
+
+## ビルド・テスト方法
+
+必要環境: .NET 11 SDK（自己完結 publish 対応）、Python 3 + Pillow（アイコン生成時）。
+
+```bash
+# コア自己テスト（外部テストフレームワーク不使用）
+dotnet run --project tests/TimeKeeper.SelfTest/TimeKeeper.SelfTest.csproj -c Release
+
+# Windows 自己完結 publish（例: x64）
+dotnet publish src/TimeKeeper/TimeKeeper.csproj -c Release -r win-x64 --self-contained true -o dist/win-x64
+
+# macOS 自己完結 publish（例: Apple Silicon）
+dotnet publish src/TimeKeeper/TimeKeeper.csproj -c Release -r osx-arm64 --self-contained true -o dist/osx-arm64
+```
+
+### アイコン生成とパッケージ化
+
+アイコンはバイナリをリポジトリに含めず、`tools/generate_icons.py` で生成します。
+
+```bash
+pip install pillow
+python3 tools/generate_icons.py --target windows --output dist/icons-win
+python3 tools/generate_icons.py --target macos --output dist/icons-mac
+```
+
+- Windows MSIX / `.msixupload`: `packaging/windows/build-msix.ps1` を使用します。Store 提出手順は [docs/STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) を参照してください。
+- macOS `.app` / `.dmg`: `packaging/macos/build-dmg.sh` を使用します。
+
+## リリース方法
+
+版数は `Directory.Build.props` の `<Version>`（既定 `1.0.0`）で一元管理します。GitHub Actions の手動ワークフロー **「Build and Release TimeKeeper」**（`.github/workflows/release.yml`）を実行してください。
+
+1. Actions タブで **Build and Release TimeKeeper** を選びます。
+2. 必要に応じて `version`（3部 `X.Y.Z` または 4部 `X.Y.Z.W`）と `create_release` を指定します。
+3. Microsoft Store 用パッケージを作る場合は、`store_identity_name` / `store_identity_publisher` / `store_publisher_display_name` を指定します（未指定時はテスト用の既定値になります）。
+4. ワークフローは以下を生成します。
+   - `01-TimeKeeper-<version>-windows-x64.zip`
+   - `02-TimeKeeper-<version>-windows-arm64.zip`
+   - `03-TimeKeeper-<version>-windows-x64.msix`
+   - `04-TimeKeeper-<version>-windows-arm64.msix`
+   - `05-TimeKeeper-<version>-windows.msixbundle`
+   - `06-TimeKeeper-<version>-windows.msixupload`
+   - `07-TimeKeeper-<version>-macos-arm64.dmg`
+   - `08-TimeKeeper-<version>-macos-x64.dmg`
+   - `99-SHA256SUMS.txt`
+
+macOS 向け `.app` / `.dmg` は**コード署名および Apple 公証なし**でビルドされます。初回起動時に Gatekeeper の警告が表示される場合は、Finder で右クリックして「開く」を選択するか、システム設定の「プライバシーとセキュリティ」から許可してください。
+
+同名タグ `v<version>` または GitHub Release が既に存在する場合、リリース作成ジョブは上書きせず失敗します。`docs/release-notes/v<version>.md` がある場合はその内容をリリースノートに使用し、なければ自動生成されます。
+
+## ドキュメント
+
+- [docs/SPEC.md](docs/SPEC.md) — 仕様要約、HTML 版との対応表、未検証項目
+- [docs/STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) — Microsoft Store 提出手順
+- [docs/release-notes/v1.0.0.md](docs/release-notes/v1.0.0.md) — v1.0.0 リリースノート
+- [web/README.md](web/README.md) — HTML 版の説明（日本語訳）
+
+## ライセンスと原作者
+
+本ソフトウェアは MIT ライセンスで公開されています。詳細は [LICENSE](LICENSE) を参照してください。
+
+- 原作者: Copyright (c) 2014-2023 Ichiro Maruta

@@ -1,0 +1,37 @@
+# .NET build artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+
+# Packaging outputs & generated icons
+dist/
+out/
+artifacts/
+*.msix
+*.msixupload
+*.appx
+*.appxbundle
+*.dmg
+*.app/
+*.iconset/
+*.icns
+src/TimeKeeper/Assets/app.ico
+
+# Certificates & secrets (never commit)
+*.pfx
+*.p12
+*.cer
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS metadata
+.DS_Store
+Thumbs.db

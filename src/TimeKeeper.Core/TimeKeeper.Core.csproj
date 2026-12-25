@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>TimeKeeper.Core</RootNamespace>
+    <AssemblyName>TimeKeeper.Core</AssemblyName>
+  </PropertyGroup>
+</Project>

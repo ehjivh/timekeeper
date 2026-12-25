@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>TimeKeeper.SelfTest</RootNamespace>
+    <AssemblyName>TimeKeeper.SelfTest</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TimeKeeper.Core\TimeKeeper.Core.csproj" />
+  </ItemGroup>
+</Project>

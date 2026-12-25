@@ -1,0 +1,175 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TimeKeeper.MainWindow"
+        Title="タイムキーパー"
+        Width="1024"
+        Height="640"
+        MinWidth="640"
+        MinHeight="400"
+        Background="#000000">
+  <Window.Styles>
+    <Style Selector="TextBox.time-input">
+      <Setter Property="Width" Value="82" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="#333333" />
+      <Setter Property="Foreground" Value="#D0D0D0" />
+      <Setter Property="BorderBrush" Value="#555555" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBox.time-input:focus">
+      <Setter Property="Background" Value="#EEEEEE" />
+      <Setter Property="Foreground" Value="#111111" />
+    </Style>
+    <Style Selector="TextBox.time-input.invalid">
+      <Setter Property="BorderBrush" Value="#FF3B30" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TextBox.message-box">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.message-box:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#22FFFFFF" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox.message-box:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#33FFFFFF" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel x:Name="RootContainer" Background="#000000">
+    <!-- 上部ツールバー -->
+    <Border DockPanel.Dock="Top"
+            Background="#1E1E1E"
+            Padding="10,6">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <WrapPanel Grid.Column="0"
+                   Orientation="Horizontal"
+                   VerticalAlignment="Center">
+          <Button x:Name="StandbyButton"
+                  Content="待機"
+                  Margin="0,2,4,2"
+                  MinWidth="64"
+                  Click="OnStandbyClick" />
+          <Button x:Name="StartButton"
+                  Content="開始"
+                  Margin="0,2,4,2"
+                  MinWidth="64"
+                  Click="OnStartClick" />
+          <Button x:Name="PauseButton"
+                  Content="一時停止"
+                  Margin="0,2,12,2"
+                  MinWidth="76"
+                  Click="OnPauseClick" />
+
+          <TextBox x:Name="InitialTimeBox"
+                   Classes="time-input"
+                   Margin="0,2,4,2"
+                   PlaceholderText="0:00"
+                   ToolTip.Tip="初期時刻（負値でカウントダウン）"
+                   TextChanged="OnTimeInputChanged"
+                   LostFocus="OnTimeInputLostFocus" />
+          <TextBox x:Name="Bell1Box"
+                   Classes="time-input"
+                   Margin="0,2,4,2"
+                   PlaceholderText="15:00"
+                   ToolTip.Tip="ベル1"
+                   TextChanged="OnTimeInputChanged"
+                   LostFocus="OnTimeInputLostFocus" />
+          <TextBox x:Name="Bell2Box"
+                   Classes="time-input"
+                   Margin="0,2,4,2"
+                   PlaceholderText="20:00"
+                   ToolTip.Tip="ベル2"
+                   TextChanged="OnTimeInputChanged"
+                   LostFocus="OnTimeInputLostFocus" />
+          <TextBox x:Name="Bell3Box"
+                   Classes="time-input"
+                   Margin="0,2,12,2"
+                   PlaceholderText="25:00"
+                   ToolTip.Tip="ベル3"
+                   TextChanged="OnTimeInputChanged"
+                   LostFocus="OnTimeInputLostFocus" />
+        </WrapPanel>
+
+        <WrapPanel Grid.Column="2"
+                   Orientation="Horizontal"
+                   HorizontalAlignment="Right"
+                   VerticalAlignment="Center">
+          <ComboBox x:Name="ThemeComboBox"
+                    Margin="0,2,6,2"
+                    MinWidth="92"
+                    ToolTip.Tip="テーマ選択"
+                    SelectionChanged="OnThemeSelectionChanged">
+            <ComboBoxItem Content="標準" Tag="default" />
+            <ComboBoxItem Content="例" Tag="example" />
+            <ComboBoxItem Content="信号機" Tag="traffic" />
+          </ComboBox>
+          <Button x:Name="SoundCheckButton"
+                  Content="音声チェック"
+                  Margin="0,2,6,2"
+                  ToolTip.Tip="チャイム1を再生して音量を確認"
+                  Click="OnSoundCheckClick" />
+          <Button x:Name="FullscreenButton"
+                  Content="全画面"
+                  Margin="0,2,0,2"
+                  ToolTip.Tip="全画面表示の切替（F11 / Esc）"
+                  Click="OnFullscreenClick" />
+        </WrapPanel>
+      </Grid>
+    </Border>
+
+    <!-- メイン表示領域 -->
+    <Grid x:Name="DisplayArea"
+          Focusable="True"
+          Background="Transparent"
+          RowDefinitions="*,Auto,*"
+          Margin="16,8"
+          PointerPressed="OnDisplayAreaPointerPressed"
+          SizeChanged="OnDisplayAreaSizeChanged">
+      <TextBlock x:Name="StateText"
+                 Grid.Row="0"
+                 Text="STANDBY"
+                 FontWeight="Bold"
+                 Foreground="#FFA500"
+                 HorizontalAlignment="Center"
+                 VerticalAlignment="Bottom"
+                 Margin="0,0,0,6" />
+
+      <Border x:Name="TimeHitArea"
+              Grid.Row="1"
+              Background="Transparent"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Center"
+              ToolTip.Tip="ダブルクリックで時刻を強制設定"
+              DoubleTapped="OnTimeDoubleTapped">
+        <TextBlock x:Name="TimeText"
+                   Text="00:00"
+                   FontWeight="Medium"
+                   Foreground="#FFFFFF"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   TextAlignment="Center" />
+      </Border>
+
+      <TextBox x:Name="MessageBox"
+               Grid.Row="2"
+               Classes="message-box"
+               FontWeight="Bold"
+               Foreground="#FFFFFF"
+               AcceptsReturn="False"
+               HorizontalAlignment="Stretch"
+               HorizontalContentAlignment="Center"
+               VerticalAlignment="Top"
+               Margin="12,8,12,0"
+               TextChanged="OnMessageChanged"
+               LostFocus="OnMessageLostFocus"
+               KeyDown="OnMessageKeyDown" />
+    </Grid>
+  </DockPanel>
+</Window>

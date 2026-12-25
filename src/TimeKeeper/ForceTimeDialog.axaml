@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TimeKeeper.ForceTimeDialog"
+        Title="時刻の設定"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        MinWidth="340">
+  <StackPanel Margin="20" Spacing="12">
+    <TextBlock Text="設定する時刻を入力してください（例: 15:00、-5:00、1:00:00）"
+               TextWrapping="Wrap" />
+    <TextBox x:Name="TimeInputBox"
+             PlaceholderText="例: 15:00"
+             FontSize="16" />
+    <TextBlock x:Name="ErrorText"
+               Foreground="#FF6B6B"
+               TextWrapping="Wrap"
+               IsVisible="False" />
+    <StackPanel Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="8">
+      <Button Content="キャンセル"
+              IsCancel="True"
+              MinWidth="88"
+              Click="OnCancelClick" />
+      <Button Content="設定"
+              IsDefault="True"
+              MinWidth="88"
+              Click="OnConfirmClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

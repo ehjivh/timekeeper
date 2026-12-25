@@ -1,52 +1,51 @@
-# Time Keeper
-HTML5 and JavaScript based timer with notification chime for academic conference.
+# Time Keeper（HTML 版）
 
-### How to Use?
-Access
+学術会議向けの、通知チャイム付き HTML5 / JavaScript 製タイマーです。
+
+### 使い方
+
 https://maruta.github.io/timekeeper/  
-or you can use local copy of this repository.
+にアクセスするか、このリポジトリのローカルコピーを開いて利用できます。
 
-**:bangbang: Be careful to turn off screen savers and automatic screen cut :bangbang:**
+**:bangbang: スクリーンセーバーや画面の自動消灯をオフにするよう注意してください :bangbang:**
 
-### How to Save the Settings?
-All current settings are included in URL.
-Just use bookmark to preserve your settings.
+### 設定の保存方法
 
-When you are using Chrome and running local copy of Time Keeper,
-Chrome does not permit to update the URL due to a security reason.
-Time Keeper logo on left-top is the link to the URL with the current setting, and can be used to get the URL.
+現在の設定はすべて URL に含まれます。ブックマークするだけで設定を保存できます。
 
-### Need a countdown timer?
+Google Chrome でローカルコピーを開いている場合、セキュリティ上の理由で Chrome は URL の自動更新を許可しません。左上の Time Keeper ロゴが現在の設定を含む URL へのリンクになっているため、そこから URL を取得できます。
 
-[Set negative initial and bell times.](http://maruta.github.io/timekeeper/#t0=-15:00&t1=-10:00&t2=-5:00&t3=0:00&m=Click%20to%20edit%20this%20message.
-)
+### カウントダウンタイマーとして使うには
 
-### How to Customize Appearance?
+[初期時刻とベル時刻に負の値を設定してください。](http://maruta.github.io/timekeeper/#t0=-15:00&t1=-10:00&t2=-5:00&t3=0:00&m=Click%20to%20edit%20this%20message.)
 
- * Edit timekeeper/theme/default.css
- * By using class added to the body tag, the appearance can be changed according to the phase and state of the timer.
- * Theme can be specified via URL as  
-   http://maruta.github.io/timekeeper/#th=example  
-   In this case, timekeeper/theme/example.css will be loaded in place of default.css.
+### 外観のカスタマイズ方法
 
-### Use with OBS Studio via browser source
+* `timekeeper/theme/default.css` を編集します。
+* `body` タグに付与されるクラスを使うことで、タイマーのフェーズや状態に応じて外観を変更できます。
+* テーマは URL で指定できます。  
+  http://maruta.github.io/timekeeper/#th=example  
+  この場合、`default.css` の代わりに `timekeeper/theme/example.css` が読み込まれます。
 
- * When Time Keeper is imported into OBS Studio via a browser source, it is possible to link scene switching with timer operation.
- * When you switch to a scene that contains the magic keywords `:standby`, `:start`, and `:pause` in the scene name, the corresponding button will be pressed.
+### OBS Studio のブラウザソースで使う場合
+
+* Time Keeper を OBS Studio のブラウザソースとして読み込むと、シーン切り替えとタイマー操作を連動させることができます。
+* シーン名に `:standby`、`:start`、`:pause` というキーワードを含むシーンへ切り替えると、対応するボタンが押されたのと同じ動作になります。
 
 https://user-images.githubusercontent.com/486675/118618497-a43d7780-b7fe-11eb-8662-587abeeae9ab.mp4
 
-### License
-Timekeeper is open-sourced software licensed under The MIT License.
+### ライセンス
 
-This repository contains codes from
+Time Keeper は MIT ライセンスの下で公開されているオープンソースソフトウェアです。
 
- * [jQuery](https://jquery.org/license/) licensed under MIT License
- * [jQuery Timer plugin](http://www.mattptr.net/) licensed under BSD License
- * [Bootstrap](https://github.com/twbs/bootstrap/blob/master/LICENSE) licensed under MIT License
- * [DOMPurify](https://github.com/cure53/DOMPurify) licensed under Apache-2.0 License
+このリポジトリ（HTML 版）には以下のコードが含まれています。
 
-and
+* [jQuery](https://jquery.org/license/)（MIT License）
+* [jQuery Timer plugin](http://www.mattptr.net/)（BSD License）
+* [Bootstrap](https://github.com/twbs/bootstrap/blob/master/LICENSE)（MIT License）
+* [DOMPurify](https://github.com/cure53/DOMPurify)（Apache-2.0 License）
 
- * A modified version of [Roboto](https://fonts.google.com/specimen/Roboto/about) font
-    * In this version, the "colon" is replaced with a "fancy colon" to be displayed in the proper position in the time display. Roboto is licensed under the Apache-2.0 License. Our modifications don't in any way alter the existing license of the font. 
+および、以下を含みます。
+
+* 改変版 [Roboto](https://fonts.google.com/specimen/Roboto/about) フォント
+  * 時刻表示でコロンを適切な位置に表示するため、「コロン」を「fancy colon」に差し替えたものです。Roboto は Apache-2.0 License の下でライセンスされています。この改変は元のフォントライセンスを変更するものではありません。
