@@ -188,7 +188,7 @@ jobs:
   macos:
     name: Build macOS (arm64 / x64, DMG - unsigned/unnotarized)
     needs: selftest
-    runs-on: macos-latest
+    runs-on: macos-15
     env:
       APP_VERSION: ${{ needs.selftest.outputs.version }}
     steps:
