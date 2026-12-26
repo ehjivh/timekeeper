@@ -7,7 +7,7 @@ using Avalonia.Platform;
 namespace TimeKeeper.Services;
 
 /// <summary>
-/// Plays embedded chime MP3 resources without extra NuGet dependencies.
+/// Plays embedded chime WAV resources without extra NuGet dependencies.
 /// Extracts assets to a per-process temporary directory and plays via:
 /// - Windows: winmm.dll mciSendStringW on a dedicated STA/worker thread
 /// - macOS: /usr/bin/afplay child process
@@ -119,16 +119,17 @@ public sealed class ChimePlayer : IDisposable
             {
                 try
                 {
-                    var uri = new Uri($"avares://TimeKeeper/Assets/chime{i}.mp3");
+                    var uri = new Uri($"avares://TimeKeeper/Assets/chime{i}.wav");
                     using Stream source = AssetLoader.Open(uri);
-                    string targetPath = Path.Combine(_tempDir, $"chime{i}.mp3");
+                    string targetPath = Path.Combine(_tempDir, $"chime{i}.wav");
                     using FileStream destination = File.Create(targetPath);
                     source.CopyTo(destination);
                     _chimePaths[i - 1] = targetPath;
                 }
-                catch
+                catch (Exception ex)
                 {
                     _chimePaths[i - 1] = null;
+                    LogAudioError($"extract chime{i} failed: {ex.GetType().Name} {ex.Message}");
                 }
             }
         }
@@ -159,8 +160,23 @@ public sealed class ChimePlayer : IDisposable
 
                     string alias = $"tk_chime{chimeNumber}";
                     _ = MciSendString($"close {alias}", null, 0, IntPtr.Zero);
-                    _ = MciSendString($"open \"{path}\" type mpegvideo alias {alias}", null, 0, IntPtr.Zero);
-                    _ = MciSendString($"play {alias} from 0", null, 0, IntPtr.Zero);
+                    // "wait" is required: without it the open completes
+                    // asynchronously and the following play can be issued
+                    // before the device is ready, failing silently.
+                    int openResult = MciSendString(
+                        $"open \"{path}\" type waveaudio alias {alias} wait",
+                        null, 0, IntPtr.Zero);
+                    if (openResult != 0)
+                    {
+                        LogMciError("open", openResult);
+                        continue;
+                    }
+
+                    int playResult = MciSendString($"play {alias} from 0", null, 0, IntPtr.Zero);
+                    if (playResult != 0)
+                    {
+                        LogMciError("play", playResult);
+                    }
                 }
                 catch
                 {
@@ -222,6 +238,35 @@ public sealed class ChimePlayer : IDisposable
             process.Dispose();
         }
     }
+
+    private static void LogMciError(string operation, int errorCode)
+    {
+        var message = new StringBuilder(256);
+        _ = MciGetErrorString(errorCode, message, message.Capacity);
+        LogAudioError($"MCI {operation} failed: {errorCode} {message}");
+    }
+
+    private static void LogAudioError(string detail)
+    {
+        try
+        {
+            string logDir = Path.Combine(Path.GetTempPath(), "TimeKeeper");
+            Directory.CreateDirectory(logDir);
+            File.AppendAllText(
+                Path.Combine(logDir, "audio.log"),
+                $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {detail}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Logging must never crash the timer.
+        }
+    }
+
+    [DllImport("winmm.dll", EntryPoint = "mciGetErrorStringW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int MciGetErrorString(
+        int errorCode,
+        StringBuilder errorText,
+        int errorTextLength);
 
     [DllImport("winmm.dll", EntryPoint = "mciSendStringW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int MciSendString(

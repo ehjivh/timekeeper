@@ -29,8 +29,8 @@
 
   <!-- チャイム音源は web/wav/ から複製せずリンクで埋め込む -->
   <ItemGroup>
-    <AvaloniaResource Include="..\..\web\wav\chime1.mp3" Link="Assets\chime1.mp3" />
-    <AvaloniaResource Include="..\..\web\wav\chime2.mp3" Link="Assets\chime2.mp3" />
-    <AvaloniaResource Include="..\..\web\wav\chime3.mp3" Link="Assets\chime3.mp3" />
+    <AvaloniaResource Include="..\..\web\wav\chime1.wav" Link="Assets\chime1.wav" />
+    <AvaloniaResource Include="..\..\web\wav\chime2.wav" Link="Assets\chime2.wav" />
+    <AvaloniaResource Include="..\..\web\wav\chime3.wav" Link="Assets\chime3.wav" />
   </ItemGroup>
 </Project>
