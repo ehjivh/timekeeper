@@ -487,6 +487,7 @@ internal static class Program
     private static void TestSettingsStoreTemplatesAndLegacy()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"tk-selftest-v2-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
         try
         {
             string settingsPath = Path.Combine(tempDir, "settings.json");
