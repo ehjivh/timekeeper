@@ -2,6 +2,7 @@
 <html lang="en" class="appearance-dark theme-default">
 <head>
 <meta charset="utf-8" />
+<meta name="theme-color" content="#000000" />
 <title>Time Keeper - Display</title>
 <script type="text/javascript" src="./js/jquery-1.11.3.min.js"></script>
 <script type="text/javascript" src="./js/purify.min.js"></script>
@@ -16,5 +17,12 @@
   <div id="time">00:00</div>
   <div id="state">STANDBY</div>
   <div id="info">Waiting for controller...</div>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

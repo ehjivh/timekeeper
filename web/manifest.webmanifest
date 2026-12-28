@@ -1,19 +1,25 @@
 {
     "name": "Time Keeper",
     "short_name": "TimeKeeper",
-    "theme_color": "#000",
+    "theme_color": "#000000",
     "display": "fullscreen",
     "orientation": "landscape-primary",
     "icons": [
         {
             "src": "./icon/favicon-192.png",
             "type": "image/png",
-            "sizes": "192x192"
+            "sizes": "192x192",
+            "purpose": "any maskable"
         },
         {
             "src": "./icon/favicon-512.png",
             "type": "image/png",
-            "sizes": "512x512"
+            "sizes": "512x512",
+            "purpose": "any maskable"
         }
-    ]
+    ],
+    "start_url": "./index.html",
+    "scope": "./",
+    "background_color": "#000000",
+    "description": "An easy-to-use timer designed for academic conferences. Includes notification chimes. Works offline."
 }
