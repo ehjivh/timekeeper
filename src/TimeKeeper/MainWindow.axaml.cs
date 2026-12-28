@@ -52,6 +52,11 @@ public partial class MainWindow : Window
         _timer.Tick += OnTimerTick;
         _timer.Start();
 
+        if (Application.Current is not null)
+        {
+            Application.Current.ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        }
+
         Opened += OnMainWindowOpened;
         Closing += OnWindowClosing;
 
@@ -370,21 +375,39 @@ public partial class MainWindow : Window
         }
     }
 
+    private AppearanceMode EffectiveAppearance =>
+        _currentAppearance == AppearanceMode.System
+            ? ActualThemeVariant == ThemeVariant.Light
+                ? AppearanceMode.Light
+                : AppearanceMode.Dark
+            : _currentAppearance;
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        if (_currentAppearance == AppearanceMode.System && !_isInitializing)
+        {
+            ApplyTheme();
+        }
+    }
+
     private ThemePalette GetCurrentPalette()
     {
-        return ThemeDefinition.GetPalette(_currentTheme, _engine.Phase, _currentAppearance);
+        return ThemeDefinition.GetPalette(_currentTheme, _engine.Phase, EffectiveAppearance);
     }
 
     private void ApplyTheme()
     {
         if (Application.Current is not null)
         {
-            Application.Current.RequestedThemeVariant = _currentAppearance == AppearanceMode.Light
-                ? ThemeVariant.Light
-                : ThemeVariant.Dark;
+            Application.Current.RequestedThemeVariant = _currentAppearance switch
+            {
+                AppearanceMode.Light => ThemeVariant.Light,
+                AppearanceMode.System => ThemeVariant.Default,
+                _ => ThemeVariant.Dark
+            };
         }
 
-        bool isLightAppearance = _currentAppearance == AppearanceMode.Light;
+        bool isLightAppearance = EffectiveAppearance == AppearanceMode.Light;
         ToolbarBorder.Background = new SolidColorBrush(Color.Parse(isLightAppearance ? "#E8E8E8" : "#1E1E1E"));
         ToolbarBorder.BorderBrush = new SolidColorBrush(Color.Parse(isLightAppearance ? "#CCCCCC" : "#2D2D2D"));
         ModeIndicatorText.Foreground = new SolidColorBrush(Color.Parse(isLightAppearance ? "#333333" : "#E0E0E0"));
@@ -401,7 +424,7 @@ public partial class MainWindow : Window
         StateText.Foreground = stateFg;
         MessageBox.Foreground = msgFg;
         MessageBox.CaretBrush = msgFg;
-        MessageBox.Classes.Set("light-bg", ThemeDefinition.IsLightDisplayBackground(_currentTheme, _currentAppearance));
+        MessageBox.Classes.Set("light-bg", ThemeDefinition.IsLightDisplayBackground(_currentTheme, EffectiveAppearance));
 
         _displayWindow?.ApplyPalette(palette);
     }
@@ -566,7 +589,7 @@ public partial class MainWindow : Window
     private void SyncSettingsWindowState()
     {
         _settingsWindow?.SyncState(
-            _currentAppearance,
+            EffectiveAppearance,
             _currentTheme,
             _currentMode,
             _dualScreenEnabled,
@@ -594,7 +617,7 @@ public partial class MainWindow : Window
         };
 
         var settingsWindow = new SettingsWindow(
-            _currentAppearance,
+            EffectiveAppearance,
             _currentTheme,
             _currentMode,
             _dualScreenEnabled,

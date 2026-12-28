@@ -26,6 +26,7 @@
                     SelectionChanged="OnAppearanceSelectionChanged">
             <ComboBoxItem Content="ダーク" Tag="dark" />
             <ComboBoxItem Content="ライト" Tag="light" />
+            <ComboBoxItem Content="システムに合わせる" Tag="system" />
           </ComboBox>
         </StackPanel>
 

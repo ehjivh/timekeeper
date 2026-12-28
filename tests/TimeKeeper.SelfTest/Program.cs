@@ -401,6 +401,8 @@ internal static class Program
         AssertEqual(AppearanceMode.Light, ThemeDefinition.ParseAppearanceMode("LIGHT"), "Case-insensitive light");
         AssertEqual("dark", ThemeDefinition.ToKey(AppearanceMode.Dark), "Dark key");
         AssertEqual("light", ThemeDefinition.ToKey(AppearanceMode.Light), "Light key");
+        AssertEqual(AppearanceMode.System, ThemeDefinition.ParseAppearanceMode("system"), "System appearance");
+        AssertEqual("system", ThemeDefinition.ToKey(AppearanceMode.System), "System key");
 
         ThemePalette defaultDark = ThemeDefinition.GetPalette(ThemeId.Default, 0, AppearanceMode.Dark);
         AssertEqual("#000000", defaultDark.BackgroundHex, "Default dark bg");

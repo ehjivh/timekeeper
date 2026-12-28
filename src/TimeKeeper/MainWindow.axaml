@@ -77,7 +77,7 @@
                    Orientation="Horizontal"
                    VerticalAlignment="Center">
           <Button x:Name="StandbyButton"
-                  Content="待機"
+                  Content="リセット"
                   Margin="0,2,4,2"
                   MinWidth="64"
                   Click="OnStandbyClick" />

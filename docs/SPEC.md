@@ -39,7 +39,7 @@
 
 ## 3. 主要機能仕様
 
-### 3.1 外観（ダーク / ライト）とフェーズ配色テーマ
+### 3.1 外観（ダーク / ライト / システムに合わせる）とフェーズ配色テーマ
 
 - 外観（`AppearanceMode`: `Dark` / `Light`）はフェーズ配色テーマ（`ThemeId`: `Default` / `Example` / `Traffic`）とは独立した設定軸。
 - 既定は `Dark`。`Application.Current.RequestedThemeVariant` を即時切り替え、上部ツールバーはダーク `#1E1E1E` / ライト `#E8E8E8` に切り替える。
@@ -67,13 +67,13 @@
 ### 3.4 2画面モード
 
 - `DesktopLifetime.ShutdownMode` は `OnMainWindowClose`。制御ウィンドウ（`MainWindow`）を閉じるとアプリ終了、表示ウィンドウ（`DisplayWindow`）を閉じてもアプリは終了せず単画面へ戻る（`DualScreenEnabled` を `false` に更新・保存）。
-- `TimerEngine` は `MainWindow` が1つだけ保持し、開始・一時停止・待機・強制時刻設定・メッセージ編集・外観・テーマ変更のたびに `DisplayWindow` へ即時反映する。
+- `TimerEngine` は `MainWindow` が1つだけ保持し、開始・一時停止・リセット・強制時刻設定・メッセージ編集・外観・テーマ変更のたびに `DisplayWindow` へ即時反映する。
 - `DisplayWindow` には操作部品を置かず、時刻・状態・メッセージのみ大きく表示する。`F11` / `Esc` / ダブルクリックで全画面切替が可能。
 - 2画面 ON の状態は設定 JSON に保存され、次回起動時に表示ウィンドウを自動で開く。
 
 ### 3.5 ツールバーと設定画面
 
-- **ツールバー（最小構成）**: 待機 / 開始 / 一時停止、初期時刻・ベル1〜3、モード表示（`UP` / `DOWN`）、テンプレート選択コンボボックス、設定ボタン、全画面ボタン。
+- **ツールバー（最小構成）**: リセット / 開始 / 一時停止、初期時刻・ベル1〜3、モード表示（`UP` / `DOWN`）、テンプレート選択コンボボックス、設定ボタン、全画面ボタン。
 - **設定画面（即時反映・自動保存）**: 外観、フェーズ配色テーマ、計測モード、2画面モード ON/OFF、音声チェック（チャイム1再生）、テンプレート管理（保存・削除）。
 
 ### 3.6 設定 JSON（`ApplicationData/TimeKeeper/settings.json`）
@@ -97,7 +97,7 @@
 | 機能 | HTML 版（`web/`） | ネイティブ版（`src/`） |
 |---|---|---|
 | 状態表示 | `STANDBY` / 空 / `PAUSED` | 同じ（`TimerEngine.StatusText`） |
-| 待機ボタン | 初期時刻・フェーズ0へ戻す | 同じ（`TimerEngine.Standby()`） |
+| リセットボタン | 初期時刻・フェーズ0へ戻す | 同じ（`TimerEngine.Standby()`） |
 | 開始・一時停止 | 開始中は開始無効、待機中は一時停止無効 | 同じ（`UpdateButtonStates()`） |
 | 時刻入力4つ | `time0`〜`time3`（既定 `0:00`, `15:00`, `20:00`, `25:00`） | `InitialTimeBox`, `Bell1Box`〜`Bell3Box`（既定値同じ） |
 | 時刻解析 | `parse_time` | `TimeParser.TryParseMilliseconds`（`-`/`−`、`:`/`∶`、入力は分:秒のみ） |
@@ -108,7 +108,7 @@
 | 時刻の強制設定 | `#time` ダブルクリックで `prompt` | `TimeHitArea` ダブルクリックで `ForceTimeDialog` |
 | メッセージ | 既定 `"Click to edit this message."` | 既定 `"クリックしてメッセージを編集"`（太字・中央揃え・1行） |
 | フェーズ配色テーマ | `theme/default.css`, `example.css`, `traffic.css` | `ThemeDefinition`（設定画面で選択、同配色） |
-| 外観切替 | なし | ダーク / ライト（設定画面で選択、`Default` テーマとツールバーに適用） |
+| 外観切替 | なし | ダーク / ライト / システムに合わせる（設定画面で選択、`Default` テーマとツールバーに適用） |
 | カウントダウンモード | 負の初期時刻で対応 | 専用 `TimerMode.CountDown`（残り時間しきい値・0通過後超過表示） |
 | テンプレート | なし | 組み込み3種 + ユーザー保存・削除（ツールバーで1操作適用） |
 | 2画面モード | なし | 制御ウィンドウ + 表示ウィンドウ（単一 `TimerEngine` 共有） |

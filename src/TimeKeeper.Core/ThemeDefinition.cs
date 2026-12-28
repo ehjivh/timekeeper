@@ -10,7 +10,8 @@ public enum ThemeId
 public enum AppearanceMode
 {
     Dark,
-    Light
+    Light,
+    System
 }
 
 public readonly record struct ThemePalette(
@@ -57,6 +58,9 @@ public static class ThemeDefinition
             case "light":
                 mode = AppearanceMode.Light;
                 return true;
+            case "system":
+                mode = AppearanceMode.System;
+                return true;
             default:
                 mode = AppearanceMode.Dark;
                 return false;
@@ -66,12 +70,14 @@ public static class ThemeDefinition
     public static string ToKey(AppearanceMode appearance) => appearance switch
     {
         AppearanceMode.Light => "light",
+        AppearanceMode.System => "system",
         _ => "dark"
     };
 
     public static string GetDisplayName(AppearanceMode appearance) => appearance switch
     {
         AppearanceMode.Light => "ライト",
+        AppearanceMode.System => "システムに合わせる",
         _ => "ダーク"
     };
 
