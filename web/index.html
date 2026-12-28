@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="en">
+<html lang="en" class="appearance-dark theme-default">
 <head>
 <meta charset="utf-8" />
 <title>Time Keeper</title>
@@ -7,6 +7,7 @@
 <script type="text/javascript" src="./js/jquery.timer.js"></script>
 <script type="text/javascript" src="./bootstrap/js/bootstrap.min.js"></script>
 <script type="text/javascript" src="./js/purify.min.js"></script>
+<script type="text/javascript" src="./js/timekeeper-core.js"></script>
 <script type="text/javascript" src="./js/timekeeper.js"></script>
 <meta property="og:title" content="Time Keeper" />
 <meta property="og:description" content="An easy-to-use timer designed for academic conferences. Includes notification chimes. " />
@@ -21,47 +22,136 @@
 <meta name="description" content="Time Keeper is an HTML5 and JavaScript-based timer designed specifically for academic conferences. It comes with a notification chime and allows users to save their settings through the URL. You can even customize its appearance according to your preferences. Use it online or save a local copy from our repository.">
 <link href="./bootstrap/css/bootstrap.min.css" rel="stylesheet">
 <link href="./css/timekeeper.css" rel="stylesheet">
+<link id="theme-css" href="./theme/default.css" rel="stylesheet">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon/favicon-180.png" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
 </head>
-<body>
-  <nav class="navbar navbar-default navbar-inverse navbar-fixed-top">
+<body class="appearance-dark theme-default state-standby phase-0">
+  <nav id="main-navbar" class="navbar navbar-default navbar-inverse navbar-fixed-top">
     <div class="container-fluid">
       <!-- Brand and toggle get grouped for better mobile display -->
       <div class="navbar-header">
         <a class="navbar-brand" id="seturl" data-toggle="tooltip" data-placement="bottom" title="Link to URL for this setting" href="#">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 32 32" style="vertical-align: top;display: inline-block;"><style>path {fill:#d7d7d7}</style><path d="M26.38751,9.38007l.72864-.72864.25549.25549a.64943.64943,0,0,0,.91565,0l.9599-.9599a.64932.64932,0,0,0,0-.91565L26.96863,4.75281a.64932.64932,0,0,0-.91565,0l-.9599.95984a.64939.64939,0,0,0,0,.91571l.25549.25549-.72864.72864A13.43586,13.43586,0,0,0,17.5,4.588V3.932h1.85254A.6494.6494,0,0,0,20,3.28448V1.07941A.64939.64939,0,0,0,19.35254.432H12.64746A.64939.64939,0,0,0,12,1.07941V3.28448a.6494.6494,0,0,0,.64746.64747H14.5v.656A13.4978,13.4978,0,1,0,26.38751,9.38007ZM16,28.5A10.5,10.5,0,1,1,26.5,18,10.51188,10.51188,0,0,1,16,28.5Z"/><path d="M17,9.5a1,1,0,0,0-2,0s-1,7.76288-1,8.5a2,2,0,0,0,4,0C18,17.263,17,9.5,17,9.5Z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 32 32" style="vertical-align: top;display: inline-block;"><path d="M26.38751,9.38007l.72864-.72864.25549.25549a.64943.64943,0,0,0,.91565,0l.9599-.9599a.64932.64932,0,0,0,0-.91565L26.96863,4.75281a.64932.64932,0,0,0-.91565,0l-.9599.95984a.64939.64939,0,0,0,0,.91571l.25549.25549-.72864.72864A13.43586,13.43586,0,0,0,17.5,4.588V3.932h1.85254A.6494.6494,0,0,0,20,3.28448V1.07941A.64939.64939,0,0,0,19.35254.432H12.64746A.64939.64939,0,0,0,12,1.07941V3.28448a.6494.6494,0,0,0,.64746.64747H14.5v.656A13.4978,13.4978,0,1,0,26.38751,9.38007ZM16,28.5A10.5,10.5,0,1,1,26.5,18,10.51188,10.51188,0,0,1,16,28.5Z"/><path d="M17,9.5a1,1,0,0,0-2,0s-1,7.76288-1,8.5a2,2,0,0,0,4,0C18,17.263,17,9.5,17,9.5Z"/></svg>
           <span class="hidden-xs" style="vertical-align: top;display: inline-block;">Time Keeper</span>
         </a>
       </div>
 
-        <ul class="nav navbar-nav">
-          <li id="standby" class="active"><a href="#standby"><span class="glyphicon glyphicon-stop" aria-hidden="true"></span> <span class="hidden-xs">Standby</span></a></li>
-          <li id="start"><a href="#start"><span class="glyphicon glyphicon-play" aria-hidden="true"></span> <span class="hidden-xs">Start</span></a></li>
-          <li id="pause"><a href="#pause"><span class="glyphicon glyphicon-pause" aria-hidden="true"></span> <span class="hidden-xs">Pause</span></a></li>
-        </ul>
-        <form class="navbar-form navbar-left" action="">
-          <div class="form-group">
-            <input id="time0" class="form-control"  data-toggle="tooltip" data-placement="bottom" title="Initial Time. Negative value for countdown" type="text" style="width:5em;" pattern="[\-:0-9]*">
-            <input id="time1" class="form-control"  data-toggle="tooltip" data-placement="bottom" title="1st bell" type="text" style="width:5em;" pattern="[\-:0-9]*">
-      			<input id="time2" class="form-control" data-toggle="tooltip" data-placement="bottom" title="2nd bell" type="text" style="width:5em;" pattern="[\-:0-9]*">
-      			<input id="time3" class="form-control" data-toggle="tooltip" data-placement="bottom" title="3rd bell" type="text" style="width:5em;" pattern="[\-:0-9]*">
-          </div>
-        </form>
-        <ul class="nav navbar-nav navbar-right">
-          <li id="soundcheck"><a href="#soundcheck" data-toggle="tooltip" data-placement="bottom" title="Sound Check"><span class="glyphicon glyphicon-volume-up" aria-hidden="true"></span> <span class="hidden-xs hidden-sm">Sound Check</span></a></li>
-        </ul>
+      <ul class="nav navbar-nav navbar-controls">
+        <li id="standby" class="active"><a href="#standby" data-toggle="tooltip" data-placement="bottom" title="Reset to initial time (Standby)"><span class="glyphicon glyphicon-repeat" aria-hidden="true"></span> <span class="hidden-xs">Reset</span></a></li>
+        <li id="start"><a href="#start" data-toggle="tooltip" data-placement="bottom" title="Start timer"><span class="glyphicon glyphicon-play" aria-hidden="true"></span> <span class="hidden-xs">Start</span></a></li>
+        <li id="pause"><a href="#pause" data-toggle="tooltip" data-placement="bottom" title="Pause timer"><span class="glyphicon glyphicon-pause" aria-hidden="true"></span> <span class="hidden-xs">Pause</span></a></li>
+      </ul>
+
+      <form class="navbar-form navbar-left" id="time-form" action="">
+        <div class="form-group">
+          <input id="time0" class="form-control time-input" data-toggle="tooltip" data-placement="bottom" title="Initial Time (M:SS)" type="text" pattern="[\-\u2212]?[0-9]+[:\u2236][0-5]?[0-9]" autocomplete="off">
+          <input id="time1" class="form-control time-input" data-toggle="tooltip" data-placement="bottom" title="1st Bell (M:SS)" type="text" pattern="[\-\u2212]?[0-9]+[:\u2236][0-5]?[0-9]" autocomplete="off">
+          <input id="time2" class="form-control time-input" data-toggle="tooltip" data-placement="bottom" title="2nd Bell (M:SS)" type="text" pattern="[\-\u2212]?[0-9]+[:\u2236][0-5]?[0-9]" autocomplete="off">
+          <input id="time3" class="form-control time-input" data-toggle="tooltip" data-placement="bottom" title="3rd Bell (M:SS)" type="text" pattern="[\-\u2212]?[0-9]+[:\u2236][0-5]?[0-9]" autocomplete="off">
+          <span id="mode-indicator" class="mode-badge" data-toggle="tooltip" data-placement="bottom" title="Mode: Count Up">UP</span>
+        </div>
+      </form>
+
+      <ul class="nav navbar-nav navbar-right">
+        <li id="settings-btn"><a href="#settings" data-toggle="tooltip" data-placement="bottom" title="Settings"><span class="glyphicon glyphicon-cog" aria-hidden="true"></span> <span class="hidden-xs hidden-sm">Settings</span></a></li>
+      </ul>
+
+      <form class="navbar-form navbar-right" id="template-form" action="">
+        <div class="form-group">
+          <select id="template-select" class="form-control template-select" aria-label="Template" data-toggle="tooltip" data-placement="bottom" title="Apply template"></select>
+        </div>
+      </form>
     </div><!-- /.container-fluid -->
   </nav>
-	<div id="time">
-		00:00
-	</div>
-	<div id="state">
-		STANDBY
-	</div>
-	<div contenteditable="true" id="info">
-		STANDBY
-	</div>
+
+  <div id="time">
+    00:00
+  </div>
+  <div id="state">
+    STANDBY
+  </div>
+  <div contenteditable="true" id="info">
+    STANDBY
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal fade" id="settings-modal" tabindex="-1" role="dialog" aria-labelledby="settings-modal-title">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+          <h4 class="modal-title" id="settings-modal-title">Settings</h4>
+        </div>
+        <div class="modal-body">
+          <div class="settings-section">
+            <label for="setting-appearance">Appearance</label>
+            <select id="setting-appearance" class="form-control">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+              <option value="system">System</option>
+            </select>
+          </div>
+
+          <div class="settings-section">
+            <label for="setting-theme">Phase Color Theme</label>
+            <select id="setting-theme" class="form-control">
+              <option value="default">Default</option>
+              <option value="example">Example</option>
+              <option value="traffic">Traffic</option>
+            </select>
+          </div>
+
+          <div class="settings-section">
+            <label for="setting-mode">Timer Mode</label>
+            <select id="setting-mode" class="form-control">
+              <option value="up">Count Up</option>
+              <option value="down">Count Down</option>
+            </select>
+          </div>
+
+          <div class="settings-section">
+            <label>Dual Screen Mode</label>
+            <div class="checkbox settings-checkbox">
+              <label>
+                <input type="checkbox" id="setting-dualscreen"> Open Display Window (Dual Screen)
+              </label>
+            </div>
+            <span id="dualscreen-status" class="help-block"></span>
+          </div>
+
+          <div class="settings-section">
+            <label>Sound</label>
+            <div>
+              <button type="button" id="soundcheck" class="btn btn-default">
+                <span class="glyphicon glyphicon-volume-up" aria-hidden="true"></span>
+                <span>Sound Check (Chime 1)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <label for="template-name">Template Management</label>
+            <p class="help-block">Save the current initial time, bells, mode, and message as a named template in this browser (localStorage).</p>
+            <div class="template-save-row">
+              <input type="text" id="template-name" class="form-control" placeholder="Template name">
+              <button type="button" id="template-save" class="btn btn-primary">Save Current</button>
+            </div>
+            <p id="template-status" class="help-block" style="display:none;"></p>
+            <p id="no-user-templates" class="help-block">No user templates saved.</p>
+            <select id="user-template-list" class="form-control" size="4" style="display:none;"></select>
+            <div class="template-delete-row">
+              <button type="button" id="template-delete" class="btn btn-danger btn-sm" disabled>Delete Selected</button>
+            </div>
+            <p class="help-block">Built-in templates (Default, Standard 15 min, Poster 3 min) cannot be deleted.</p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

@@ -35,9 +35,6 @@ html,body{
 	font-size:16px;
 }
 
-/*.container-fluid{
-	height:100%;
-}*/
 .navbar-header {
     float: left;
 }
@@ -51,24 +48,36 @@ html,body{
 .navbar-left {
     float: left!important;
 }
-
 .navbar-nav>li {
     float: left;
 }
 .navbar-nav>li>a {
-    padding-top: 15px;
-    padding-bottom: 15px;
+    padding: 15px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
+    line-height: 20px;
+}
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
 }
 .navbar-form .form-control {
     display: inline-block;
     width: auto;
     vertical-align: middle;
 }
-
 .navbar-form {
     width: auto;
-    padding-top: 0;
-    padding-bottom: 0;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    margin-top: 0;
+    margin-bottom: 0;
     margin-right: 0;
     margin-left: 0;
     border: 0;
@@ -77,12 +86,26 @@ html,body{
 }
 .navbar-right {
     float: right!important;
+    margin-right: 0;
+}
+.navbar-nav.navbar-right:last-child {
     margin-right: -15px;
+}
+#template-form {
+    padding-right: 6px;
 }
 .container-fluid>.navbar-collapse, .container-fluid>.navbar-header, .container>.navbar-collapse, .container>.navbar-header {
     margin-right: 0;
     margin-left: 0;
 }
+
+#seturl svg path {
+    fill: #d7d7d7;
+}
+body.appearance-light #seturl svg path {
+    fill: #333333;
+}
+
 #display{
 	float: none;
 	margin: auto;
@@ -117,16 +140,184 @@ html,body{
 	position: absolute;
 	text-align: center;
 }
-.form-control{
-	background:#444;
-	color:rgba(255, 255, 255, 0.3);
-	border:1px solid #111;
-}
-.form-control:focus{
-	background:#eee;
-	color:#111;
+
+body.display-only {
+	cursor: default;
+	user-select: none;
 }
 
+/* Readable inputs */
+.form-control{
+	background-color:#fafafa;
+	color:#111111;
+	border:1px solid #8a8a8a;
+}
+.form-control:focus{
+	background-color:#ffffff;
+	color:#111111;
+	border-color:#4c9aff;
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(76, 154, 255, 0.25);
+}
+
+.time-input {
+	width: 4.8em !important;
+	height: 32px;
+	padding: 4px 6px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.template-select {
+	height: 32px;
+	padding: 4px 8px;
+	max-width: 170px;
+}
+
+.mode-badge {
+	display: inline-block;
+	padding: 2px 6px;
+	margin-left: 4px;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1.4;
+	border-radius: 3px;
+	background: #333333;
+	color: #e0e0e0;
+	border: 1px solid #555555;
+	vertical-align: middle;
+	user-select: none;
+}
+
+input.is-invalid,
 input:invalid {
-	border: red solid 2px;
+	border: 2px solid #ff3b30 !important;
+}
+
+/* Light appearance: toolbar */
+body.appearance-light .navbar-default {
+	background-color: #f0f0f0;
+	border-color: #d4d4d4;
+}
+body.appearance-light .navbar-default .navbar-brand,
+body.appearance-light .navbar-default .navbar-nav > li > a {
+	color: #222222;
+}
+body.appearance-light .navbar-default .navbar-brand:hover,
+body.appearance-light .navbar-default .navbar-brand:focus,
+body.appearance-light .navbar-default .navbar-nav > li > a:hover,
+body.appearance-light .navbar-default .navbar-nav > li > a:focus {
+	color: #000000;
+	background-color: #e4e4e4;
+}
+body.appearance-light .navbar-default .navbar-nav > .active > a,
+body.appearance-light .navbar-default .navbar-nav > .active > a:hover,
+body.appearance-light .navbar-default .navbar-nav > .active > a:focus {
+	color: #000000;
+	background-color: #dcdcdc;
+}
+body.appearance-light .mode-badge {
+	background: #e2e2e2;
+	color: #222222;
+	border-color: #bbbbbb;
+}
+
+/* Light appearance: display area ONLY when Default theme is active */
+html.appearance-light.theme-default,
+body.appearance-light.theme-default {
+	background-color: #ffffff;
+}
+body.appearance-light.theme-default #time,
+body.appearance-light.theme-default #info {
+	color: #111111;
+}
+body.appearance-light.theme-default #state {
+	color: #d96b00;
+}
+
+/* Settings Modal */
+.settings-section {
+	margin-bottom: 16px;
+}
+.settings-section:last-child {
+	margin-bottom: 0;
+}
+.settings-section > label {
+	display: block;
+	margin-bottom: 6px;
+	font-weight: 700;
+}
+.settings-checkbox {
+	margin-top: 2px;
+	margin-bottom: 4px;
+}
+.template-save-row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+.template-save-row .form-control {
+	flex: 1 1 auto;
+}
+.template-save-row .btn {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+.template-delete-row {
+	margin-top: 8px;
+}
+#user-template-list {
+	margin-top: 8px;
+}
+#settings-modal .help-block {
+	font-size: 12px;
+	margin-top: 4px;
+	margin-bottom: 6px;
+}
+#template-status.is-error {
+	color: #ff6b6b;
+}
+body.appearance-light #template-status.is-error {
+	color: #c9302c;
+}
+#template-status.is-success {
+	color: #6fdc8c;
+}
+body.appearance-light #template-status.is-success {
+	color: #2d7a46;
+}
+
+/* Dark modal styling */
+body.appearance-dark .modal-content {
+	background-color: #222222;
+	color: #f0f0f0;
+	border: 1px solid #444444;
+}
+body.appearance-dark .modal-header {
+	border-bottom-color: #3a3a3a;
+}
+body.appearance-dark .modal-footer {
+	border-top-color: #3a3a3a;
+}
+body.appearance-dark .modal-header .close {
+	color: #eeeeee;
+	opacity: 0.75;
+	text-shadow: none;
+}
+body.appearance-dark .modal-header .close:hover {
+	opacity: 1;
+}
+body.appearance-dark .modal-body .help-block {
+	color: #bbbbbb;
+}
+body.appearance-dark .modal-content .btn-default {
+	background-color: #383838;
+	color: #f0f0f0;
+	border-color: #555555;
+}
+body.appearance-dark .modal-content .btn-default:hover,
+body.appearance-dark .modal-content .btn-default:focus {
+	background-color: #484848;
+	color: #ffffff;
+	border-color: #666666;
 }
