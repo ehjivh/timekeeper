@@ -3,6 +3,7 @@
 学術会議向けタイマー「Time Keeper」（原作者: Ichiro Maruta、MIT ライセンス）の Windows / macOS 用ネイティブアプリです。チャイム通知、外観（ダーク/ライト/システムに合わせる）切替、フェーズ配色テーマ、カウントアップ/カウントダウン、テンプレート管理、2画面モードを備えています。
 
 - アプリ名: `TimeKeeper`
+- 最新リリース: `v0.2.1`（Windows / macOS ネイティブ版。配布物は GitHub Releases から取得できます）
 - Microsoft Store 表示名: `Time_Keeper`（「タイムキーパー」は予約できなかったため）
 - 対象 OS: Windows 10/11（x64 / arm64）、macOS 12 以降（Apple Silicon arm64 / Intel x64）
 - 技術構成: .NET 11（`net11.0`）、Avalonia 12.2.2（単一 UI / コードビハインド実装）
@@ -21,6 +22,7 @@
 - **外観（ダーク / ライト / システムに合わせる）**:
   - フェーズ配色テーマとは独立した設定です。既定は `ダーク`。
   - `ライト` では上部ツールバーが明るい灰色になり、`標準` テーマの表示領域は白背景・黒文字になります。
+  - `システムに合わせる` では OS の外観設定に追従し、OS 側で切り替えた場合も即時反映されます。
 - **フェーズ配色テーマ（3種）**:
   - `標準`: 外観に従う（ダークは黒背景・白文字、ライトは白背景・黒文字）
   - `例`: フェーズ2で黄文字、フェーズ3で赤背景（フェーズ色は外観より優先）
@@ -46,7 +48,7 @@
 
 ## 使い方
 
-上部ツールバーは最小構成です: リセット / 開始 / 一時停止、初期時刻・ベル1〜3、モード表示（`UP` / `DOWN`）、テンプレート選択、設定、全画面。
+上部ツールバーは最小構成です: リセット / 開始 / 一時停止、初期時刻・ベル1〜3、モード表示（`UP` / `DOWN`）、テンプレート選択、設定、全画面。ボタン文字は中央揃えです。
 
 1. テンプレートを選ぶか、上部ツールバーで初期時刻・ベル1〜3を入力します。
 2. 必要に応じて「設定」ボタンから外観・テーマ・計測モード・2画面モード・音声チェック・テンプレート管理を行います。
@@ -73,11 +75,21 @@
 
 ## 対象外の機能（OBS 連携）
 
-**OBS Studio との連携機能（シーン名 `:standby` / `:start` / `:pause` 連動）は、ネイティブ版では対象外です。** OBS のブラウザソースからタイマーを制御したい場合は、`web/` の HTML 版をご利用ください。
+**OBS Studio との連携機能（シーン名 `:standby` / `:reset` / `:start` / `:pause` 連動）は、ネイティブ版では対象外です。** OBS のブラウザソースからタイマーを制御したい場合は、`web/` の Web 版をご利用ください。
 
-## HTML 版（`web/`）との関係
+## Web 版（`web/`）との関係
 
-リポジトリ内の `web/` には原作者の HTML 版 Time Keeper をそのまま保持しています。ネイティブ版ではチャイム音源を複製せず、`web/wav/chime1.wav`〜`chime3.wav` をビルド時のリンク（`AvaloniaResource`）で埋め込んでいます。GitHub Pages では `web/` を公開し、ルートの `index.html` は旧 URL から `web/` へ転送します。
+リポジトリ内の `web/` には原作者の HTML 版 Time Keeper を保持し、ネイティブ版の改良も取り込んでいます。Web 版の主な機能は次のとおりです。
+
+- Reset / Start / Pause、ボタン文字の中央揃え、入力欄の白背景・黒文字と分:秒入力
+- 外観 Dark / Light / System（OS の `prefers-color-scheme` に追従）
+- カウントアップ / カウントダウンモード、テンプレート（組み込み3種＋ユーザーテンプレートを `localStorage` に保存）
+- 設定モーダル（外観・フェーズ配色テーマ・モード・2画面・音声チェック・テンプレート管理）
+- 2画面モード（`display.html` の表示専用ウィンドウと BroadcastChannel / postMessage で同期）
+- PWA 対応: Service Worker がアプリ一式をキャッシュし、初回オンライン訪問後はオフラインでも起動・計測できます。ブラウザの「インストール」または「ホーム画面に追加」でアプリとして追加できます（HTTPS 配信時のみ有効で、`file://` では働きません）
+- URL ハッシュによる設定保存（`t0`〜`t3`、`m`、`th` に加え、外観 `ap` とモード `mode`）と、OBS ブラウザソース連携（`:standby` / `:reset` / `:start` / `:pause`）
+
+ネイティブ版ではチャイム音源を複製せず、`web/wav/chime1.wav`〜`chime3.wav` をビルド時のリンク（`AvaloniaResource`）で埋め込んでいます。GitHub Pages では `web/` を公開し、ルートの `index.html` は旧 URL から `web/` へ転送します。Web 版の詳細は [web/README.md](web/README.md) を参照してください。
 
 ## ビルド・テスト方法
 
@@ -138,7 +150,7 @@ macOS 向け `.app` / `.dmg` は**コード署名および Apple 公証なし**�
 - [docs/SPEC.md](docs/SPEC.md) — 仕様要約、HTML 版との対応表、未検証項目
 - [docs/STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) — Microsoft Store 提出手順
 - [docs/release-notes/v1.0.0.md](docs/release-notes/v1.0.0.md) — v1.0.0 リリースノート
-- [web/README.md](web/README.md) — HTML 版の説明（日本語訳）
+- [web/README.md](web/README.md) — Web 版の説明
 
 ## ライセンスと原作者
 
