@@ -7,6 +7,12 @@ public enum ThemeId
     Traffic
 }
 
+public enum AppearanceMode
+{
+    Dark,
+    Light
+}
+
 public readonly record struct ThemePalette(
     string BackgroundHex,
     string TimeTextHex,
@@ -14,18 +20,65 @@ public readonly record struct ThemePalette(
     string MessageTextHex);
 
 /// <summary>
-/// Theme definitions matching web/css/timekeeper.css and web/theme/*.css.
+/// Theme definitions matching web/css/timekeeper.css and web/theme/*.css,
+/// plus independent dark/light appearance mode for the default theme.
 /// </summary>
 public static class ThemeDefinition
 {
     private const string Black = "#000000";
     private const string White = "#FFFFFF";
+    private const string DarkText = "#111111";
     private const string Orange = "#FFA500";
+    private const string LightModeOrange = "#D96B00";
     private const string Yellow = "#FFFF00";
     private const string Red = "#FF0000";
     private const string ForestGreen = "#228B22";
     private const string DarkOrange = "#FF8C00";
     private const string FireBrick = "#B22222";
+
+    public static AppearanceMode ParseAppearanceMode(string? key)
+    {
+        return TryParseAppearanceMode(key, out AppearanceMode mode) ? mode : AppearanceMode.Dark;
+    }
+
+    public static bool TryParseAppearanceMode(string? key, out AppearanceMode mode)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            mode = AppearanceMode.Dark;
+            return false;
+        }
+
+        switch (key.Trim().ToLowerInvariant())
+        {
+            case "dark":
+                mode = AppearanceMode.Dark;
+                return true;
+            case "light":
+                mode = AppearanceMode.Light;
+                return true;
+            default:
+                mode = AppearanceMode.Dark;
+                return false;
+        }
+    }
+
+    public static string ToKey(AppearanceMode appearance) => appearance switch
+    {
+        AppearanceMode.Light => "light",
+        _ => "dark"
+    };
+
+    public static string GetDisplayName(AppearanceMode appearance) => appearance switch
+    {
+        AppearanceMode.Light => "ライト",
+        _ => "ダーク"
+    };
+
+    public static bool IsLightDisplayBackground(ThemeId theme, AppearanceMode appearance)
+    {
+        return theme == ThemeId.Default && appearance == AppearanceMode.Light;
+    }
 
     public static ThemeId ParseThemeId(string? key)
     {
@@ -84,6 +137,11 @@ public static class ThemeDefinition
 
     public static ThemePalette GetPalette(ThemeId theme, int phase)
     {
+        return GetPalette(theme, phase, AppearanceMode.Dark);
+    }
+
+    public static ThemePalette GetPalette(ThemeId theme, int phase, AppearanceMode appearance)
+    {
         int clampedPhase = Math.Clamp(phase, 0, 3);
 
         return theme switch
@@ -101,7 +159,9 @@ public static class ThemeDefinition
                 2 => new ThemePalette(FireBrick, White, Orange, White),
                 _ => new ThemePalette(Red, White, Orange, White)
             },
-            _ => new ThemePalette(Black, White, Orange, White)
+            _ => appearance == AppearanceMode.Light
+                ? new ThemePalette(White, DarkText, LightModeOrange, DarkText)
+                : new ThemePalette(Black, White, Orange, White)
         };
     }
 }

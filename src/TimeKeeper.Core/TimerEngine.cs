@@ -1,13 +1,17 @@
 namespace TimeKeeper.Core;
 
 /// <summary>
-/// Deterministic timer state machine and bell-crossing detector matching web/js/timekeeper.js.
+/// Deterministic timer state machine and bell-crossing detector matching web/js/timekeeper.js,
+/// supporting both CountUp and CountDown modes.
 /// Uses caller-supplied monotonic millisecond timestamps for deterministic testing.
 /// </summary>
 public sealed class TimerEngine
 {
-    private long _startTimestampMs;
-    private long? _lastTickTimestampMs;
+    private long _referenceWallMs;
+    private long _referenceTimeMs;
+    private long? _lastTickTimeMs;
+
+    public TimerMode Mode { get; private set; } = TimerMode.CountUp;
 
     public TimerState State { get; private set; } = TimerState.Standby;
 
@@ -38,12 +42,23 @@ public sealed class TimerEngine
         CurrentTimeMs = InitialTimeMs;
     }
 
+    public void SetMode(TimerMode mode)
+    {
+        if (Mode == mode)
+        {
+            return;
+        }
+
+        Mode = mode;
+        Standby();
+    }
+
     public void Standby()
     {
         State = TimerState.Standby;
         Phase = 0;
         CurrentTimeMs = InitialTimeMs;
-        _lastTickTimestampMs = null;
+        _lastTickTimeMs = null;
     }
 
     public bool Start(long nowMs)
@@ -54,8 +69,9 @@ public sealed class TimerEngine
         }
 
         State = TimerState.Running;
-        _startTimestampMs = nowMs - CurrentTimeMs;
-        _lastTickTimestampMs = nowMs;
+        _referenceWallMs = nowMs;
+        _referenceTimeMs = CurrentTimeMs;
+        _lastTickTimeMs = CurrentTimeMs;
         return true;
     }
 
@@ -66,9 +82,9 @@ public sealed class TimerEngine
             return false;
         }
 
-        CurrentTimeMs = nowMs - _startTimestampMs;
+        CurrentTimeMs = ComputeCurrentTimeMs(nowMs);
         State = TimerState.Paused;
-        _lastTickTimestampMs = null;
+        _lastTickTimeMs = null;
         return true;
     }
 
@@ -83,8 +99,9 @@ public sealed class TimerEngine
     public void ForceSetTime(long newTimeMs, long nowMs)
     {
         CurrentTimeMs = newTimeMs;
-        _startTimestampMs = nowMs - newTimeMs;
-        _lastTickTimestampMs = State == TimerState.Running ? nowMs : null;
+        _referenceWallMs = nowMs;
+        _referenceTimeMs = newTimeMs;
+        _lastTickTimeMs = State == TimerState.Running ? newTimeMs : null;
     }
 
     public void SetInitialTime(long initialTimeMs)
@@ -110,19 +127,21 @@ public sealed class TimerEngine
             return new TickResult(CurrentTimeMs, FormattedTime, Array.Empty<BellEvent>());
         }
 
-        CurrentTimeMs = nowMs - _startTimestampMs;
+        long newTimeMs = ComputeCurrentTimeMs(nowMs);
+        CurrentTimeMs = newTimeMs;
 
         List<BellEvent>? triggered = null;
-        if (_lastTickTimestampMs is long lastMs)
+        if (_lastTickTimeMs is long prevTimeMs)
         {
-            CheckBell(1, Bell1Ms, lastMs, nowMs, ref triggered);
-            CheckBell(2, Bell2Ms, lastMs, nowMs, ref triggered);
-            CheckBell(3, Bell3Ms, lastMs, nowMs, ref triggered);
+            CheckBell(1, Bell1Ms, prevTimeMs, newTimeMs, ref triggered);
+            CheckBell(2, Bell2Ms, prevTimeMs, newTimeMs, ref triggered);
+            CheckBell(3, Bell3Ms, prevTimeMs, newTimeMs, ref triggered);
         }
 
-        if (_lastTickTimestampMs is null || nowMs > _lastTickTimestampMs.Value)
+        if (_lastTickTimeMs is null ||
+            (Mode == TimerMode.CountDown ? newTimeMs < _lastTickTimeMs.Value : newTimeMs > _lastTickTimeMs.Value))
         {
-            _lastTickTimestampMs = nowMs;
+            _lastTickTimeMs = newTimeMs;
         }
 
         return new TickResult(
@@ -131,15 +150,26 @@ public sealed class TimerEngine
             triggered is null ? Array.Empty<BellEvent>() : triggered);
     }
 
+    private long ComputeCurrentTimeMs(long nowMs)
+    {
+        long delta = nowMs - _referenceWallMs;
+        return Mode == TimerMode.CountDown
+            ? _referenceTimeMs - delta
+            : _referenceTimeMs + delta;
+    }
+
     private void CheckBell(
         int bellNumber,
-        long bellOffsetMs,
-        long lastMs,
-        long nowMs,
+        long bellMs,
+        long prevTimeMs,
+        long newTimeMs,
         ref List<BellEvent>? triggered)
     {
-        long bellWallMs = _startTimestampMs + bellOffsetMs;
-        if (lastMs < bellWallMs && bellWallMs <= nowMs)
+        bool crossed = Mode == TimerMode.CountDown
+            ? newTimeMs <= bellMs && bellMs < prevTimeMs
+            : prevTimeMs < bellMs && bellMs <= newTimeMs;
+
+        if (crossed)
         {
             Phase = bellNumber;
             triggered ??= new List<BellEvent>(3);

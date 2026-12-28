@@ -1,0 +1,117 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TimeKeeper.SettingsWindow"
+        Title="設定"
+        Width="460"
+        Height="560"
+        MinWidth="400"
+        MinHeight="460"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom"
+            Padding="20,10,20,16">
+      <Button Content="閉じる"
+              IsCancel="True"
+              MinWidth="88"
+              HorizontalAlignment="Right"
+              Click="OnCloseClick" />
+    </Border>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="20,16,20,8" Spacing="16">
+        <StackPanel Spacing="6">
+          <TextBlock Text="外観" FontWeight="Bold" />
+          <ComboBox x:Name="AppearanceComboBox"
+                    HorizontalAlignment="Stretch"
+                    SelectionChanged="OnAppearanceSelectionChanged">
+            <ComboBoxItem Content="ダーク" Tag="dark" />
+            <ComboBoxItem Content="ライト" Tag="light" />
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="フェーズ配色テーマ" FontWeight="Bold" />
+          <ComboBox x:Name="ThemeComboBox"
+                    HorizontalAlignment="Stretch"
+                    SelectionChanged="OnThemeSelectionChanged">
+            <ComboBoxItem Content="標準" Tag="default" />
+            <ComboBoxItem Content="例" Tag="example" />
+            <ComboBoxItem Content="信号機" Tag="traffic" />
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="計測モード" FontWeight="Bold" />
+          <ComboBox x:Name="ModeComboBox"
+                    HorizontalAlignment="Stretch"
+                    SelectionChanged="OnModeSelectionChanged">
+            <ComboBoxItem Content="カウントアップ" Tag="countup" />
+            <ComboBoxItem Content="カウントダウン" Tag="countdown" />
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="2画面モード" FontWeight="Bold" />
+          <CheckBox x:Name="DualScreenCheckBox"
+                    Content="表示ウィンドウを開く（2画面モード）"
+                    IsCheckedChanged="OnDualScreenCheckedChanged" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="音声" FontWeight="Bold" />
+          <Button x:Name="SoundCheckButton"
+                  Content="音声チェック（チャイム1を再生）"
+                  HorizontalAlignment="Left"
+                  Click="OnSoundCheckClick" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <TextBlock Text="テンプレート管理" FontWeight="Bold" />
+          <TextBlock Text="現在の初期時刻・ベル1〜3・モード・メッセージを名前付きテンプレートとして保存できます。"
+                     FontSize="12"
+                     Opacity="0.8"
+                     TextWrapping="Wrap" />
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBox x:Name="TemplateNameBox"
+                     Grid.Column="0"
+                     Margin="0,0,8,0"
+                     PlaceholderText="テンプレート名"
+                     VerticalContentAlignment="Center"
+                     KeyDown="OnTemplateNameKeyDown" />
+            <Button x:Name="SaveTemplateButton"
+                    Grid.Column="1"
+                    Content="現在の設定を保存"
+                    Click="OnSaveTemplateClick" />
+          </Grid>
+
+          <TextBlock x:Name="TemplateStatusText"
+                     FontSize="12"
+                     TextWrapping="Wrap"
+                     IsVisible="False" />
+
+          <TextBlock x:Name="NoUserTemplatesText"
+                     Text="ユーザーテンプレートはありません"
+                     FontSize="12"
+                     Opacity="0.7" />
+
+          <ListBox x:Name="UserTemplateListBox"
+                   MaxHeight="140"
+                   IsVisible="False"
+                   SelectionChanged="OnUserTemplateSelectionChanged" />
+
+          <Button x:Name="DeleteTemplateButton"
+                  Content="選択したテンプレートを削除"
+                  HorizontalAlignment="Left"
+                  IsEnabled="False"
+                  Click="OnDeleteTemplateClick" />
+
+          <TextBlock Text="※ 組み込みテンプレート（既定・通常発表15分・ポスター発表3分）は削除できません"
+                     FontSize="12"
+                     Opacity="0.7"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

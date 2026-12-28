@@ -32,7 +32,7 @@ public partial class ForceTimeDialog : Window
             return;
         }
 
-        ErrorText.Text = "時刻の形式が正しくありません（例: 15:00、-5:00、90）";
+        ErrorText.Text = "時刻の形式が正しくありません（例: 15:00、-5:00、90:00）";
         ErrorText.IsVisible = true;
         TimeInputBox.Focus();
         TimeInputBox.SelectAll();

@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using TimeKeeper.Core;
 using TimeKeeper.Services;
@@ -17,8 +19,20 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer;
 
     private ThemeId _currentTheme = ThemeId.Default;
+    private AppearanceMode _currentAppearance = AppearanceMode.Dark;
+    private TimerMode _currentMode = TimerMode.CountUp;
+    private bool _dualScreenEnabled;
+    private string? _selectedTemplateId;
+    private List<TimerTemplate> _userTemplates = new();
+
+    private DisplayWindow? _displayWindow;
+    private SettingsWindow? _settingsWindow;
+
     private int _lastTimeCharCount = 5;
     private bool _isInitializing = true;
+    private bool _isUpdatingUi;
+    private bool _isClosingMainWindow;
+    private bool _hasHandledInitialOpened;
     private bool _isFullscreen;
     private WindowState _previousWindowState = WindowState.Normal;
 
@@ -38,9 +52,11 @@ public partial class MainWindow : Window
         _timer.Tick += OnTimerTick;
         _timer.Start();
 
+        Opened += OnMainWindowOpened;
         Closing += OnWindowClosing;
 
         _isInitializing = false;
+        UpdateModeUi();
         ApplyTheme();
         UpdateDisplay();
         UpdateButtonStates();
@@ -51,17 +67,25 @@ public partial class MainWindow : Window
     {
         AppSettings settings = _settingsStore.Load();
 
+        _userTemplates = TemplateCatalog.SanitizeUserTemplates(settings.UserTemplates);
+        _selectedTemplateId = TemplateCatalog.FindById(settings.SelectedTemplateId, _userTemplates)?.Id;
+
+        _currentTheme = ThemeDefinition.ParseThemeId(settings.Theme);
+        _currentAppearance = ThemeDefinition.ParseAppearanceMode(settings.Appearance);
+        _currentMode = TimerModeHelper.Parse(settings.TimerMode);
+        _dualScreenEnabled = settings.DualScreenEnabled;
+
         InitialTimeBox.Text = TimeParser.NormalizeToMinutesSeconds(settings.InitialTime, AppSettings.DefaultInitialTime);
         Bell1Box.Text = TimeParser.NormalizeToMinutesSeconds(settings.Bell1, AppSettings.DefaultBell1);
         Bell2Box.Text = TimeParser.NormalizeToMinutesSeconds(settings.Bell2, AppSettings.DefaultBell2);
         Bell3Box.Text = TimeParser.NormalizeToMinutesSeconds(settings.Bell3, AppSettings.DefaultBell3);
         MessageBox.Text = settings.Message;
 
-        _currentTheme = ThemeDefinition.ParseThemeId(settings.Theme);
-        SelectThemeComboItem(_currentTheme);
-
+        _engine.SetMode(_currentMode);
         ApplyTimeInputsToEngine();
         _engine.Standby();
+
+        RebuildTemplateComboBox();
     }
 
     private void SaveSettings()
@@ -78,7 +102,12 @@ public partial class MainWindow : Window
             Bell2 = GetValidTimeOrDefault(Bell2Box.Text, AppSettings.DefaultBell2),
             Bell3 = GetValidTimeOrDefault(Bell3Box.Text, AppSettings.DefaultBell3),
             Message = MessageBox.Text ?? string.Empty,
-            Theme = ThemeDefinition.ToKey(_currentTheme)
+            Theme = ThemeDefinition.ToKey(_currentTheme),
+            Appearance = ThemeDefinition.ToKey(_currentAppearance),
+            TimerMode = TimerModeHelper.ToKey(_currentMode),
+            DualScreenEnabled = _dualScreenEnabled,
+            SelectedTemplateId = _selectedTemplateId,
+            UserTemplates = _userTemplates.Select(t => t.Clone()).ToList()
         };
         _settingsStore.Save(settings);
     }
@@ -88,20 +117,88 @@ public partial class MainWindow : Window
         return TimeParser.NormalizeToMinutesSeconds(text, fallback);
     }
 
-    private void SelectThemeComboItem(ThemeId themeId)
+    private void RebuildTemplateComboBox()
     {
-        string targetKey = ThemeDefinition.ToKey(themeId);
-        foreach (object? item in ThemeComboBox.Items)
+        _isUpdatingUi = true;
+        try
         {
-            if (item is ComboBoxItem comboItem &&
-                string.Equals(comboItem.Tag as string, targetKey, StringComparison.OrdinalIgnoreCase))
+            TemplateComboBox.Items.Clear();
+            ComboBoxItem? selectedItem = null;
+
+            foreach (TimerTemplate template in TemplateCatalog.GetAllTemplates(_userTemplates))
             {
-                ThemeComboBox.SelectedItem = comboItem;
-                return;
+                var item = new ComboBoxItem
+                {
+                    Content = template.Name,
+                    Tag = template.Id
+                };
+                TemplateComboBox.Items.Add(item);
+
+                if (_selectedTemplateId is not null &&
+                    string.Equals(template.Id, _selectedTemplateId, StringComparison.Ordinal))
+                {
+                    selectedItem = item;
+                }
             }
+
+            TemplateComboBox.SelectedItem = selectedItem;
+        }
+        finally
+        {
+            _isUpdatingUi = false;
+        }
+    }
+
+    private void ClearSelectedTemplate()
+    {
+        if (_selectedTemplateId is null && TemplateComboBox.SelectedIndex == -1)
+        {
+            return;
         }
 
-        ThemeComboBox.SelectedIndex = 0;
+        _selectedTemplateId = null;
+        _isUpdatingUi = true;
+        try
+        {
+            TemplateComboBox.SelectedIndex = -1;
+        }
+        finally
+        {
+            _isUpdatingUi = false;
+        }
+    }
+
+    private void ApplyTemplate(TimerTemplate template)
+    {
+        _isUpdatingUi = true;
+        try
+        {
+            InitialTimeBox.Text = TimeParser.NormalizeToMinutesSeconds(template.InitialTime, AppSettings.DefaultInitialTime);
+            Bell1Box.Text = TimeParser.NormalizeToMinutesSeconds(template.Bell1, AppSettings.DefaultBell1);
+            Bell2Box.Text = TimeParser.NormalizeToMinutesSeconds(template.Bell2, AppSettings.DefaultBell2);
+            Bell3Box.Text = TimeParser.NormalizeToMinutesSeconds(template.Bell3, AppSettings.DefaultBell3);
+            MessageBox.Text = template.Message ?? string.Empty;
+
+            _currentMode = TimerModeHelper.Parse(template.Mode);
+            _engine.SetMode(_currentMode);
+            _selectedTemplateId = template.Id;
+        }
+        finally
+        {
+            _isUpdatingUi = false;
+        }
+
+        ApplyTimeInputsToEngine();
+        _engine.Standby();
+        _sleepPreventer.SetActive(false);
+
+        UpdateModeUi();
+        ApplyTheme();
+        UpdateDisplay();
+        UpdateButtonStates();
+        SyncSettingsWindowState();
+        SaveSettings();
+        DisplayArea.Focus();
     }
 
     private bool ApplyTimeInputsToEngine()
@@ -129,6 +226,20 @@ public partial class MainWindow : Window
         bool valid = TimeParser.TryParseMilliseconds(box.Text, out milliseconds);
         box.Classes.Set("invalid", !valid);
         return valid;
+    }
+
+    private void OnMainWindowOpened(object? sender, EventArgs e)
+    {
+        if (_hasHandledInitialOpened)
+        {
+            return;
+        }
+
+        _hasHandledInitialOpened = true;
+        if (_dualScreenEnabled)
+        {
+            OpenDisplayWindow();
+        }
     }
 
     private void OnStandbyClick(object? sender, RoutedEventArgs e)
@@ -214,14 +325,22 @@ public partial class MainWindow : Window
     private void UpdateDisplay()
     {
         string formatted = _engine.FormattedTime;
+        string status = _engine.StatusText;
         TimeText.Text = formatted;
-        StateText.Text = _engine.StatusText;
+        StateText.Text = status;
 
         if (formatted.Length != _lastTimeCharCount)
         {
             _lastTimeCharCount = formatted.Length;
             UpdateFontSizes();
         }
+
+        SyncDisplayWindow();
+    }
+
+    private void SyncDisplayWindow()
+    {
+        _displayWindow?.UpdateState(_engine.FormattedTime, _engine.StatusText, MessageBox.Text ?? string.Empty);
     }
 
     private void UpdateButtonStates()
@@ -230,9 +349,47 @@ public partial class MainWindow : Window
         PauseButton.IsEnabled = _engine.State == TimerState.Running;
     }
 
+    private void UpdateModeUi()
+    {
+        ModeIndicatorText.Text = TimerModeHelper.GetShortLabel(_currentMode);
+        ToolTip.SetTip(ModeIndicatorText, $"現在のモード: {TimerModeHelper.GetDisplayName(_currentMode)}");
+
+        if (_currentMode == TimerMode.CountDown)
+        {
+            ToolTip.SetTip(InitialTimeBox, "初期時刻（分:秒・開始時の残り時間）");
+            ToolTip.SetTip(Bell1Box, "ベル1（分:秒・残り時間）");
+            ToolTip.SetTip(Bell2Box, "ベル2（分:秒・残り時間）");
+            ToolTip.SetTip(Bell3Box, "ベル3（分:秒・残り時間）");
+        }
+        else
+        {
+            ToolTip.SetTip(InitialTimeBox, "初期時刻（分:秒）");
+            ToolTip.SetTip(Bell1Box, "ベル1（分:秒）");
+            ToolTip.SetTip(Bell2Box, "ベル2（分:秒）");
+            ToolTip.SetTip(Bell3Box, "ベル3（分:秒）");
+        }
+    }
+
+    private ThemePalette GetCurrentPalette()
+    {
+        return ThemeDefinition.GetPalette(_currentTheme, _engine.Phase, _currentAppearance);
+    }
+
     private void ApplyTheme()
     {
-        ThemePalette palette = ThemeDefinition.GetPalette(_currentTheme, _engine.Phase);
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeVariant = _currentAppearance == AppearanceMode.Light
+                ? ThemeVariant.Light
+                : ThemeVariant.Dark;
+        }
+
+        bool isLightAppearance = _currentAppearance == AppearanceMode.Light;
+        ToolbarBorder.Background = new SolidColorBrush(Color.Parse(isLightAppearance ? "#E8E8E8" : "#1E1E1E"));
+        ToolbarBorder.BorderBrush = new SolidColorBrush(Color.Parse(isLightAppearance ? "#CCCCCC" : "#2D2D2D"));
+        ModeIndicatorText.Foreground = new SolidColorBrush(Color.Parse(isLightAppearance ? "#333333" : "#E0E0E0"));
+
+        ThemePalette palette = GetCurrentPalette();
         var bg = new SolidColorBrush(Color.Parse(palette.BackgroundHex));
         var timeFg = new SolidColorBrush(Color.Parse(palette.TimeTextHex));
         var stateFg = new SolidColorBrush(Color.Parse(palette.StateTextHex));
@@ -243,6 +400,10 @@ public partial class MainWindow : Window
         TimeText.Foreground = timeFg;
         StateText.Foreground = stateFg;
         MessageBox.Foreground = msgFg;
+        MessageBox.CaretBrush = msgFg;
+        MessageBox.Classes.Set("light-bg", ThemeDefinition.IsLightDisplayBackground(_currentTheme, _currentAppearance));
+
+        _displayWindow?.ApplyPalette(palette);
     }
 
     private void UpdateFontSizes()
@@ -261,6 +422,189 @@ public partial class MainWindow : Window
         MessageBox.FontSize = metrics.MessageFontSize;
     }
 
+    private void SetAppearance(AppearanceMode appearance)
+    {
+        if (_currentAppearance == appearance)
+        {
+            return;
+        }
+
+        _currentAppearance = appearance;
+        ApplyTheme();
+        SaveSettings();
+    }
+
+    private void SetTheme(ThemeId theme)
+    {
+        if (_currentTheme == theme)
+        {
+            return;
+        }
+
+        _currentTheme = theme;
+        ApplyTheme();
+        SaveSettings();
+    }
+
+    private void SetTimerMode(TimerMode mode)
+    {
+        if (_currentMode == mode)
+        {
+            return;
+        }
+
+        _currentMode = mode;
+        _engine.SetMode(mode);
+        _sleepPreventer.SetActive(false);
+        ClearSelectedTemplate();
+        UpdateModeUi();
+        ApplyTheme();
+        UpdateDisplay();
+        UpdateButtonStates();
+        SaveSettings();
+    }
+
+    private void SetDualScreenEnabled(bool enabled)
+    {
+        _dualScreenEnabled = enabled;
+        if (enabled)
+        {
+            OpenDisplayWindow();
+        }
+        else
+        {
+            CloseDisplayWindow();
+        }
+
+        SaveSettings();
+    }
+
+    private void OpenDisplayWindow()
+    {
+        if (_displayWindow is not null)
+        {
+            _displayWindow.Activate();
+            return;
+        }
+
+        var displayWindow = new DisplayWindow();
+        displayWindow.Closed += OnDisplayWindowClosed;
+        _displayWindow = displayWindow;
+        displayWindow.Show();
+        displayWindow.ApplyPalette(GetCurrentPalette());
+        displayWindow.UpdateState(_engine.FormattedTime, _engine.StatusText, MessageBox.Text ?? string.Empty);
+    }
+
+    private void CloseDisplayWindow()
+    {
+        DisplayWindow? window = _displayWindow;
+        _displayWindow = null;
+        if (window is not null)
+        {
+            window.Closed -= OnDisplayWindowClosed;
+            window.Close();
+        }
+    }
+
+    private void OnDisplayWindowClosed(object? sender, EventArgs e)
+    {
+        _displayWindow = null;
+        if (_isClosingMainWindow)
+        {
+            return;
+        }
+
+        _dualScreenEnabled = false;
+        _settingsWindow?.SyncDualScreen(false);
+        SaveSettings();
+    }
+
+    private (bool Success, string Message) SaveTemplateFromSettings(string name)
+    {
+        bool ok = TemplateCatalog.TrySaveUserTemplate(
+            _userTemplates,
+            name,
+            GetValidTimeOrDefault(InitialTimeBox.Text, AppSettings.DefaultInitialTime),
+            GetValidTimeOrDefault(Bell1Box.Text, AppSettings.DefaultBell1),
+            GetValidTimeOrDefault(Bell2Box.Text, AppSettings.DefaultBell2),
+            GetValidTimeOrDefault(Bell3Box.Text, AppSettings.DefaultBell3),
+            _currentMode,
+            MessageBox.Text ?? string.Empty,
+            out TimerTemplate? saved,
+            out string errorMessage);
+
+        if (!ok || saved is null)
+        {
+            return (false, errorMessage);
+        }
+
+        _selectedTemplateId = saved.Id;
+        RebuildTemplateComboBox();
+        _settingsWindow?.SyncUserTemplates(_userTemplates);
+        SaveSettings();
+        return (true, $"「{saved.Name}」を保存しました");
+    }
+
+    private bool DeleteTemplateFromSettings(string templateId)
+    {
+        if (!TemplateCatalog.DeleteUserTemplate(_userTemplates, templateId))
+        {
+            return false;
+        }
+
+        if (string.Equals(_selectedTemplateId, templateId, StringComparison.Ordinal))
+        {
+            _selectedTemplateId = null;
+        }
+
+        RebuildTemplateComboBox();
+        _settingsWindow?.SyncUserTemplates(_userTemplates);
+        SaveSettings();
+        return true;
+    }
+
+    private void SyncSettingsWindowState()
+    {
+        _settingsWindow?.SyncState(
+            _currentAppearance,
+            _currentTheme,
+            _currentMode,
+            _dualScreenEnabled,
+            _userTemplates);
+    }
+
+    private void OnSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        if (_settingsWindow is not null)
+        {
+            SyncSettingsWindowState();
+            _settingsWindow.Activate();
+            return;
+        }
+
+        var callbacks = new SettingsCallbacks
+        {
+            OnAppearanceChanged = SetAppearance,
+            OnThemeChanged = SetTheme,
+            OnModeChanged = SetTimerMode,
+            OnDualScreenChanged = SetDualScreenEnabled,
+            OnSoundCheck = () => _chimePlayer.Play(1),
+            OnSaveTemplate = SaveTemplateFromSettings,
+            OnDeleteTemplate = DeleteTemplateFromSettings
+        };
+
+        var settingsWindow = new SettingsWindow(
+            _currentAppearance,
+            _currentTheme,
+            _currentMode,
+            _dualScreenEnabled,
+            _userTemplates,
+            callbacks);
+        settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow = settingsWindow;
+        settingsWindow.Show(this);
+    }
+
     private async void OnTimeDoubleTapped(object? sender, TappedEventArgs e)
     {
         var dialog = new ForceTimeDialog(_engine.FormattedTime);
@@ -274,11 +618,12 @@ public partial class MainWindow : Window
 
     private void OnTimeInputChanged(object? sender, TextChangedEventArgs e)
     {
-        if (_isInitializing)
+        if (_isInitializing || _isUpdatingUi)
         {
             return;
         }
 
+        ClearSelectedTemplate();
         ApplyTimeInputsToEngine();
         if (_engine.State == TimerState.Standby)
         {
@@ -290,7 +635,7 @@ public partial class MainWindow : Window
 
     private void OnTimeInputLostFocus(object? sender, RoutedEventArgs e)
     {
-        if (_isInitializing)
+        if (_isInitializing || _isUpdatingUi)
         {
             return;
         }
@@ -298,7 +643,15 @@ public partial class MainWindow : Window
         if (sender is TextBox box &&
             TimeParser.TryParseMilliseconds(box.Text, out long ms))
         {
-            box.Text = TimeFormatter.FormatMinutesSeconds(ms);
+            _isUpdatingUi = true;
+            try
+            {
+                box.Text = TimeFormatter.FormatMinutesSeconds(ms);
+            }
+            finally
+            {
+                _isUpdatingUi = false;
+            }
         }
 
         ApplyTimeInputsToEngine();
@@ -310,28 +663,32 @@ public partial class MainWindow : Window
         SaveSettings();
     }
 
-    private void OnThemeSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void OnTemplateSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_isInitializing)
+        if (_isInitializing || _isUpdatingUi)
         {
             return;
         }
 
-        if (ThemeComboBox.SelectedItem is ComboBoxItem item && item.Tag is string key)
+        if (TemplateComboBox.SelectedItem is ComboBoxItem item && item.Tag is string templateId)
         {
-            _currentTheme = ThemeDefinition.ParseThemeId(key);
-            ApplyTheme();
-            SaveSettings();
+            TimerTemplate? template = TemplateCatalog.FindById(templateId, _userTemplates);
+            if (template is not null)
+            {
+                ApplyTemplate(template);
+            }
         }
     }
 
     private void OnMessageChanged(object? sender, TextChangedEventArgs e)
     {
-        if (_isInitializing)
+        if (_isInitializing || _isUpdatingUi)
         {
             return;
         }
 
+        ClearSelectedTemplate();
+        SyncDisplayWindow();
         SaveSettings();
     }
 
@@ -348,12 +705,6 @@ public partial class MainWindow : Window
             DisplayArea.Focus();
             e.Handled = true;
         }
-    }
-
-    private void OnSoundCheckClick(object? sender, RoutedEventArgs e)
-    {
-        _chimePlayer.Play(1);
-        DisplayArea.Focus();
     }
 
     private void OnFullscreenClick(object? sender, RoutedEventArgs e)
@@ -435,8 +786,11 @@ public partial class MainWindow : Window
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        _isClosingMainWindow = true;
         _timer.Stop();
         SaveSettings();
+        _settingsWindow?.Close();
+        CloseDisplayWindow();
         _sleepPreventer.Dispose();
         _chimePlayer.Dispose();
     }

@@ -1,7 +1,14 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace TimeKeeper.Core;
+
+[JsonSourceGenerationOptions(WriteIndented = true, PropertyNameCaseInsensitive = true)]
+[JsonSerializable(typeof(AppSettings))]
+internal partial class AppSettingsJsonContext : JsonSerializerContext
+{
+}
 
 /// <summary>
 /// Persists AppSettings as JSON under ApplicationData/TimeKeeper/settings.json.
@@ -9,12 +16,6 @@ namespace TimeKeeper.Core;
 /// </summary>
 public sealed class SettingsStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true
-    };
-
     public string FilePath { get; }
 
     public SettingsStore()
@@ -43,7 +44,7 @@ public sealed class SettingsStore
             }
 
             string json = File.ReadAllText(FilePath, Encoding.UTF8);
-            AppSettings? loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+            AppSettings? loaded = JsonSerializer.Deserialize(json, AppSettingsJsonContext.Default.AppSettings);
             if (loaded is null)
             {
                 return AppSettings.CreateDefault();
@@ -68,7 +69,7 @@ public sealed class SettingsStore
                 Directory.CreateDirectory(directory);
             }
 
-            string json = JsonSerializer.Serialize(sanitized, JsonOptions);
+            string json = JsonSerializer.Serialize(sanitized, AppSettingsJsonContext.Default.AppSettings);
             string tempPath = FilePath + ".tmp";
             File.WriteAllText(tempPath, json, Encoding.UTF8);
 
@@ -90,6 +91,9 @@ public sealed class SettingsStore
 
     private static AppSettings Sanitize(AppSettings settings)
     {
+        List<TimerTemplate> sanitizedUserTemplates = TemplateCatalog.SanitizeUserTemplates(settings.UserTemplates);
+        string? selectedTemplateId = TemplateCatalog.FindById(settings.SelectedTemplateId, sanitizedUserTemplates)?.Id;
+
         return new AppSettings
         {
             InitialTime = TimeParser.NormalizeToMinutesSeconds(settings.InitialTime, AppSettings.DefaultInitialTime),
@@ -99,7 +103,16 @@ public sealed class SettingsStore
             Message = settings.Message ?? AppSettings.DefaultMessage,
             Theme = ThemeDefinition.TryParseThemeId(settings.Theme, out ThemeId themeId)
                 ? ThemeDefinition.ToKey(themeId)
-                : AppSettings.DefaultTheme
+                : AppSettings.DefaultTheme,
+            Appearance = ThemeDefinition.TryParseAppearanceMode(settings.Appearance, out AppearanceMode appearanceMode)
+                ? ThemeDefinition.ToKey(appearanceMode)
+                : AppSettings.DefaultAppearance,
+            TimerMode = TimerModeHelper.TryParse(settings.TimerMode, out TimerMode timerMode)
+                ? TimerModeHelper.ToKey(timerMode)
+                : AppSettings.DefaultTimerMode,
+            DualScreenEnabled = settings.DualScreenEnabled,
+            SelectedTemplateId = selectedTemplateId,
+            UserTemplates = sanitizedUserTemplates
         };
     }
 

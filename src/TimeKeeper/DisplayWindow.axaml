@@ -1,0 +1,45 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TimeKeeper.DisplayWindow"
+        Title="タイムキーパー（表示）"
+        Width="1024"
+        Height="640"
+        MinWidth="480"
+        MinHeight="300"
+        Background="#000000">
+  <Grid x:Name="DisplayArea"
+        Background="#000000"
+        RowDefinitions="*,Auto,*"
+        Margin="16,8"
+        DoubleTapped="OnDisplayDoubleTapped"
+        SizeChanged="OnDisplayAreaSizeChanged">
+    <TextBlock x:Name="StateText"
+               Grid.Row="0"
+               Text="STANDBY"
+               FontWeight="Bold"
+               Foreground="#FFA500"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Bottom"
+               Margin="0,0,0,6" />
+
+    <TextBlock x:Name="TimeText"
+               Grid.Row="1"
+               Text="00:00"
+               FontWeight="Medium"
+               Foreground="#FFFFFF"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"
+               TextAlignment="Center" />
+
+    <TextBlock x:Name="MessageText"
+               Grid.Row="2"
+               Text=""
+               FontWeight="Bold"
+               Foreground="#FFFFFF"
+               TextWrapping="Wrap"
+               TextAlignment="Center"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Top"
+               Margin="12,8,12,0" />
+  </Grid>
+</Window>

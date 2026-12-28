@@ -18,8 +18,14 @@ internal static class Program
         Run("TimerEngine_ForceSetTimeSkipsBells", TestTimerEngineForceSetTime);
         Run("TimerEngine_CountdownNegativeBells", TestTimerEngineCountdown);
         Run("TimerEngine_IdenticalBellTimes", TestTimerEngineIdenticalBells);
+        Run("TimerEngine_CountDownMode_ProgressionAndZeroCrossing", TestTimerEngineCountDownModeProgression);
+        Run("TimerEngine_CountDownMode_PauseResumeNoDoubleRing", TestTimerEngineCountDownModePauseNoDoubleRing);
+        Run("TimerEngine_CountDownMode_ForceSetTimeSkipsBells", TestTimerEngineCountDownModeForceSetTime);
         Run("ThemeDefinition_PalettesAndFallback", TestThemes);
+        Run("ThemeDefinition_AppearanceDarkAndLight", TestAppearanceThemes);
+        Run("TemplateCatalog_BuiltInTemplatesAndUserCrud", TestTemplateCatalog);
         Run("SettingsStore_RoundTripAndRecovery", TestSettingsStore);
+        Run("SettingsStore_NewFieldsTemplatesAndLegacyJson", TestSettingsStoreTemplatesAndLegacy);
         Run("DisplayLayoutCalculator_ResponsiveScaling", TestDisplayLayout);
         Run("VersionHelper_MsixNormalization", TestVersionHelper);
 
@@ -284,6 +290,301 @@ internal static class Program
         AssertEqual("#FF8C00", ThemeDefinition.GetPalette(ThemeId.Traffic, 1).BackgroundHex, "Traffic p1 DarkOrange");
         AssertEqual("#B22222", ThemeDefinition.GetPalette(ThemeId.Traffic, 2).BackgroundHex, "Traffic p2 FireBrick");
         AssertEqual("#FF0000", ThemeDefinition.GetPalette(ThemeId.Traffic, 3).BackgroundHex, "Traffic p3 Red");
+    }
+
+    private static void TestTimerEngineCountDownModeProgression()
+    {
+        var engine = new TimerEngine();
+        engine.SetMode(TimerMode.CountDown);
+        engine.SetInitialTime(180_000);
+        engine.SetBellTimes(60_000, 30_000, 0);
+        engine.Standby();
+
+        AssertEqual(TimerMode.CountDown, engine.Mode, "CountDown mode");
+        AssertEqual(180_000L, engine.CurrentTimeMs, "Initial remaining 3:00");
+        AssertEqual("03:00", engine.FormattedTime, "Formatted 03:00");
+        AssertEqual(0, engine.Phase, "Initial phase 0");
+
+        AssertTrue(engine.Start(0), "Start countdown");
+        TickResult r = engine.Tick(119_999);
+        AssertEqual(0, r.TriggeredBells.Count, "Before bell 1 (1:00)");
+        AssertEqual(0, engine.Phase, "Still phase 0");
+
+        r = engine.Tick(120_000);
+        AssertEqual(1, r.TriggeredBells.Count, "Bell 1 triggers at remaining 1:00");
+        AssertEqual(1, r.TriggeredBells[0].BellNumber, "Bell 1 number");
+        AssertEqual(1, engine.Phase, "Phase 1");
+        AssertEqual("01:00", r.FormattedTime, "Display 01:00");
+
+        r = engine.Tick(150_500);
+        AssertEqual(1, r.TriggeredBells.Count, "Bell 2 triggers crossing remaining 0:30");
+        AssertEqual(2, r.TriggeredBells[0].BellNumber, "Bell 2 number");
+        AssertEqual(2, engine.Phase, "Phase 2");
+
+        r = engine.Tick(180_000);
+        AssertEqual(1, r.TriggeredBells.Count, "Bell 3 triggers at remaining 0:00");
+        AssertEqual(3, r.TriggeredBells[0].BellNumber, "Bell 3 number");
+        AssertEqual(3, engine.Phase, "Phase 3");
+        AssertEqual("00:00", r.FormattedTime, "Display 00:00 at zero");
+
+        r = engine.Tick(180_500);
+        AssertEqual(0, r.TriggeredBells.Count, "No duplicate after bell 3");
+        AssertEqual(-500L, r.ElapsedMilliseconds, "Negative overtime -500ms");
+        AssertEqual("\u221200:01", r.FormattedTime, "Overtime -500ms rounded display");
+
+        r = engine.Tick(190_000);
+        AssertEqual(-10_000L, r.ElapsedMilliseconds, "Negative overtime -10000ms");
+        AssertEqual("\u221200:10", r.FormattedTime, "Overtime -10s display");
+
+        engine.Standby();
+        AssertEqual(TimerState.Standby, engine.State, "Standby state after reset");
+        AssertEqual(0, engine.Phase, "Phase reset to 0");
+        AssertEqual(180_000L, engine.CurrentTimeMs, "Current time reset to 3:00");
+        AssertEqual("03:00", engine.FormattedTime, "Display reset to 03:00");
+    }
+
+    private static void TestTimerEngineCountDownModePauseNoDoubleRing()
+    {
+        var engine = new TimerEngine();
+        engine.SetMode(TimerMode.CountDown);
+        engine.SetInitialTime(180_000);
+        engine.SetBellTimes(60_000, 30_000, 0);
+        engine.Standby();
+
+        AssertTrue(engine.Start(0), "Start countdown");
+        TickResult r = engine.Tick(120_000);
+        AssertEqual(1, r.TriggeredBells.Count, "Bell 1 triggers at exact 1:00 remaining");
+        AssertEqual(1, engine.Phase, "Phase 1");
+
+        AssertTrue(engine.Pause(120_000), "Pause at exact bell 1 timestamp");
+        AssertEqual(60_000L, engine.CurrentTimeMs, "Remaining time preserved on pause");
+
+        AssertTrue(engine.Start(200_000), "Resume later");
+        r = engine.Tick(200_000);
+        AssertEqual(0, r.TriggeredBells.Count, "No double ring on exact resume");
+
+        r = engine.Tick(200_200);
+        AssertEqual(0, r.TriggeredBells.Count, "No double ring right after resume");
+
+        r = engine.Tick(230_000);
+        AssertEqual(1, r.TriggeredBells.Count, "Bell 2 rings once when crossed");
+        AssertEqual(2, r.TriggeredBells[0].BellNumber, "Bell 2 number");
+        AssertEqual(2, engine.Phase, "Phase 2");
+    }
+
+    private static void TestTimerEngineCountDownModeForceSetTime()
+    {
+        var engine = new TimerEngine();
+        engine.SetMode(TimerMode.CountDown);
+        engine.SetInitialTime(180_000);
+        engine.SetBellTimes(60_000, 30_000, 0);
+        engine.Standby();
+
+        engine.Start(0);
+        engine.ForceSetTime(15_000, 1_000);
+
+        TickResult r = engine.Tick(1_100);
+        AssertEqual(0, r.TriggeredBells.Count, "Skipped bells 1 and 2 must not ring");
+        AssertEqual(0, engine.Phase, "Phase unchanged after skipping bells");
+        AssertEqual(14_900L, r.ElapsedMilliseconds, "Remaining matches forced time minus elapsed");
+
+        r = engine.Tick(16_000);
+        AssertEqual(1, r.TriggeredBells.Count, "Remaining bell 3 still triggers at 0:00");
+        AssertEqual(3, r.TriggeredBells[0].BellNumber, "Bell 3 number");
+        AssertEqual(3, engine.Phase, "Phase 3");
+    }
+
+    private static void TestAppearanceThemes()
+    {
+        AssertEqual(AppearanceMode.Dark, ThemeDefinition.ParseAppearanceMode(null), "Null appearance defaults to dark");
+        AssertEqual(AppearanceMode.Dark, ThemeDefinition.ParseAppearanceMode("invalid"), "Invalid appearance defaults to dark");
+        AssertEqual(AppearanceMode.Light, ThemeDefinition.ParseAppearanceMode("LIGHT"), "Case-insensitive light");
+        AssertEqual("dark", ThemeDefinition.ToKey(AppearanceMode.Dark), "Dark key");
+        AssertEqual("light", ThemeDefinition.ToKey(AppearanceMode.Light), "Light key");
+
+        ThemePalette defaultDark = ThemeDefinition.GetPalette(ThemeId.Default, 0, AppearanceMode.Dark);
+        AssertEqual("#000000", defaultDark.BackgroundHex, "Default dark bg");
+        AssertEqual("#FFFFFF", defaultDark.TimeTextHex, "Default dark time fg");
+        AssertFalse(ThemeDefinition.IsLightDisplayBackground(ThemeId.Default, AppearanceMode.Dark), "Dark default is not light bg");
+
+        ThemePalette defaultLight = ThemeDefinition.GetPalette(ThemeId.Default, 0, AppearanceMode.Light);
+        AssertEqual("#FFFFFF", defaultLight.BackgroundHex, "Default light bg");
+        AssertEqual("#111111", defaultLight.TimeTextHex, "Default light time fg");
+        AssertEqual("#111111", defaultLight.MessageTextHex, "Default light message fg");
+        AssertTrue(ThemeDefinition.IsLightDisplayBackground(ThemeId.Default, AppearanceMode.Light), "Light default is light bg");
+
+        // Phase themes take precedence over light appearance.
+        ThemePalette exampleLightP2 = ThemeDefinition.GetPalette(ThemeId.Example, 2, AppearanceMode.Light);
+        AssertEqual("#000000", exampleLightP2.BackgroundHex, "Example p2 keeps black bg in light appearance");
+        AssertEqual("#FFFF00", exampleLightP2.TimeTextHex, "Example p2 keeps yellow text in light appearance");
+        AssertFalse(ThemeDefinition.IsLightDisplayBackground(ThemeId.Example, AppearanceMode.Light), "Example is not light bg");
+
+        ThemePalette trafficLightP0 = ThemeDefinition.GetPalette(ThemeId.Traffic, 0, AppearanceMode.Light);
+        AssertEqual("#228B22", trafficLightP0.BackgroundHex, "Traffic p0 keeps ForestGreen in light appearance");
+        AssertFalse(ThemeDefinition.IsLightDisplayBackground(ThemeId.Traffic, AppearanceMode.Light), "Traffic is not light bg");
+    }
+
+    private static void TestTemplateCatalog()
+    {
+        IReadOnlyList<TimerTemplate> builtIns = TemplateCatalog.GetBuiltInTemplates();
+        AssertEqual(3, builtIns.Count, "At least 3 built-in templates");
+
+        TimerTemplate def = builtIns[0];
+        AssertEqual(TemplateCatalog.BuiltInDefaultId, def.Id, "Default template ID");
+        AssertEqual("既定", def.Name, "Default template name");
+        AssertEqual("0:00", def.InitialTime, "Default initial");
+        AssertEqual("15:00", def.Bell1, "Default bell1");
+        AssertEqual("20:00", def.Bell2, "Default bell2");
+        AssertEqual("25:00", def.Bell3, "Default bell3");
+        AssertEqual("countup", def.Mode, "Default mode");
+
+        TimerTemplate std15 = builtIns[1];
+        AssertEqual(TemplateCatalog.BuiltInStandard15Id, std15.Id, "Standard 15m ID");
+        AssertEqual("通常発表15分", std15.Name, "Standard 15m name");
+        AssertEqual("0:00", std15.InitialTime, "Standard 15m initial");
+        AssertEqual("12:00", std15.Bell1, "Standard 15m bell1");
+        AssertEqual("14:00", std15.Bell2, "Standard 15m bell2");
+        AssertEqual("15:00", std15.Bell3, "Standard 15m bell3");
+        AssertEqual("countup", std15.Mode, "Standard 15m mode");
+
+        TimerTemplate poster3 = builtIns[2];
+        AssertEqual(TemplateCatalog.BuiltInPoster3Id, poster3.Id, "Poster 3m ID");
+        AssertEqual("ポスター発表3分", poster3.Name, "Poster 3m name");
+        AssertEqual("3:00", poster3.InitialTime, "Poster 3m initial");
+        AssertEqual("1:00", poster3.Bell1, "Poster 3m bell1");
+        AssertEqual("0:30", poster3.Bell2, "Poster 3m bell2");
+        AssertEqual("0:00", poster3.Bell3, "Poster 3m bell3");
+        AssertEqual("countdown", poster3.Mode, "Poster 3m mode");
+
+        var userTemplates = new List<TimerTemplate>();
+        AssertFalse(
+            TemplateCatalog.TrySaveUserTemplate(userTemplates, "   ", "0:00", "1:00", "2:00", "3:00", TimerMode.CountUp, "", out _, out _),
+            "Reject empty name");
+        AssertFalse(
+            TemplateCatalog.TrySaveUserTemplate(userTemplates, "通常発表15分", "0:00", "1:00", "2:00", "3:00", TimerMode.CountUp, "", out _, out _),
+            "Reject built-in name collision");
+
+        AssertTrue(
+            TemplateCatalog.TrySaveUserTemplate(userTemplates, "基調講演", "45:00", "10:00", "5:00", "0:00", TimerMode.CountDown, "基調講演", out TimerTemplate? saved, out _),
+            "Save new user template");
+        AssertTrue(saved is not null && saved.Id.StartsWith("user:", StringComparison.Ordinal), "Generated user template ID");
+        AssertEqual(1, userTemplates.Count, "One user template added");
+        string savedId = saved!.Id;
+
+        AssertTrue(
+            TemplateCatalog.TrySaveUserTemplate(userTemplates, "基調講演", "50:00", "10:00", "5:00", "0:00", TimerMode.CountDown, "更新後", out TimerTemplate? updated, out _),
+            "Update existing user template by name");
+        AssertEqual(1, userTemplates.Count, "No duplicate created on update");
+        AssertEqual(savedId, updated!.Id, "ID preserved on update");
+        AssertEqual("50:00", updated.InitialTime, "Updated initial time");
+        AssertEqual("更新後", updated.Message, "Updated message");
+
+        AssertFalse(TemplateCatalog.DeleteUserTemplate(userTemplates, TemplateCatalog.BuiltInDefaultId), "Built-in cannot be deleted");
+        AssertTrue(TemplateCatalog.DeleteUserTemplate(userTemplates, savedId), "User template deleted");
+        AssertEqual(0, userTemplates.Count, "User template list empty after delete");
+    }
+
+    private static void TestSettingsStoreTemplatesAndLegacy()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"tk-selftest-v2-{Guid.NewGuid():N}");
+        try
+        {
+            string settingsPath = Path.Combine(tempDir, "settings.json");
+            var store = new SettingsStore(settingsPath);
+
+            // Legacy JSON without appearance, mode, dual-screen, or template fields.
+            File.WriteAllText(
+                settingsPath,
+                """
+                {
+                  "InitialTime": "0:00",
+                  "Bell1": "10:00",
+                  "Bell2": "12:00",
+                  "Bell3": "15:00",
+                  "Message": "旧形式メッセージ",
+                  "Theme": "example"
+                }
+                """);
+
+            AppSettings legacy = store.Load();
+            AssertEqual("10:00", legacy.Bell1, "Legacy Bell1 preserved");
+            AssertEqual("旧形式メッセージ", legacy.Message, "Legacy Message preserved");
+            AssertEqual("example", legacy.Theme, "Legacy Theme preserved");
+            AssertEqual("dark", legacy.Appearance, "Legacy defaults to dark appearance");
+            AssertEqual("countup", legacy.TimerMode, "Legacy defaults to countup mode");
+            AssertFalse(legacy.DualScreenEnabled, "Legacy defaults to single screen");
+            AssertEqual<string?>(null, legacy.SelectedTemplateId, "Legacy selected template is null");
+            AssertEqual(0, legacy.UserTemplates.Count, "Legacy user templates empty");
+
+            // Full round-trip with new fields and user templates.
+            var customTemplate = new TimerTemplate
+            {
+                Id = "user:custom-1",
+                Name = "ライトニングトーク",
+                InitialTime = "5:00",
+                Bell1 = "1:00",
+                Bell2 = "0:30",
+                Bell3 = "0:00",
+                Mode = "countdown",
+                Message = "LT 5分"
+            };
+            store.Save(new AppSettings
+            {
+                InitialTime = "5:00",
+                Bell1 = "1:00",
+                Bell2 = "0:30",
+                Bell3 = "0:00",
+                Message = "LT 5分",
+                Theme = "traffic",
+                Appearance = "light",
+                TimerMode = "countdown",
+                DualScreenEnabled = true,
+                SelectedTemplateId = customTemplate.Id,
+                UserTemplates = [customTemplate]
+            });
+
+            AppSettings loaded = store.Load();
+            AssertEqual("light", loaded.Appearance, "Round-trip appearance");
+            AssertEqual("countdown", loaded.TimerMode, "Round-trip timer mode");
+            AssertTrue(loaded.DualScreenEnabled, "Round-trip dual screen");
+            AssertEqual("user:custom-1", loaded.SelectedTemplateId, "Round-trip selected template ID");
+            AssertEqual(1, loaded.UserTemplates.Count, "Round-trip user template count");
+            AssertEqual("ライトニングトーク", loaded.UserTemplates[0].Name, "Round-trip user template name");
+            AssertEqual("countdown", loaded.UserTemplates[0].Mode, "Round-trip user template mode");
+
+            // Sanitize invalid values and null fields.
+            File.WriteAllText(
+                settingsPath,
+                """
+                {
+                  "Appearance": "sepia",
+                  "TimerMode": "sideways",
+                  "SelectedTemplateId": "user:missing",
+                  "UserTemplates": [
+                    null,
+                    { "Id": "user:empty", "Name": "   " },
+                    { "Id": "user:bad-builtin-name", "Name": "既定" },
+                    { "Id": "builtin:default", "Name": "カスタム", "InitialTime": "bad", "Mode": "bad" }
+                  ]
+                }
+                """);
+
+            AppSettings sanitized = store.Load();
+            AssertEqual("dark", sanitized.Appearance, "Invalid appearance sanitized");
+            AssertEqual("countup", sanitized.TimerMode, "Invalid mode sanitized");
+            AssertEqual<string?>(null, sanitized.SelectedTemplateId, "Missing selected template cleared");
+            AssertEqual(1, sanitized.UserTemplates.Count, "Only valid user template kept");
+            AssertTrue(sanitized.UserTemplates[0].Id.StartsWith("user:", StringComparison.Ordinal), "Built-in ID replaced");
+            AssertEqual("0:00", sanitized.UserTemplates[0].InitialTime, "Invalid template time sanitized");
+            AssertEqual("countup", sanitized.UserTemplates[0].Mode, "Invalid template mode sanitized");
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
     }
 
     private static void TestSettingsStore()
