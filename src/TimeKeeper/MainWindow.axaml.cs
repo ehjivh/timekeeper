@@ -51,10 +51,10 @@ public partial class MainWindow : Window
     {
         AppSettings settings = _settingsStore.Load();
 
-        InitialTimeBox.Text = settings.InitialTime;
-        Bell1Box.Text = settings.Bell1;
-        Bell2Box.Text = settings.Bell2;
-        Bell3Box.Text = settings.Bell3;
+        InitialTimeBox.Text = TimeParser.NormalizeToMinutesSeconds(settings.InitialTime, AppSettings.DefaultInitialTime);
+        Bell1Box.Text = TimeParser.NormalizeToMinutesSeconds(settings.Bell1, AppSettings.DefaultBell1);
+        Bell2Box.Text = TimeParser.NormalizeToMinutesSeconds(settings.Bell2, AppSettings.DefaultBell2);
+        Bell3Box.Text = TimeParser.NormalizeToMinutesSeconds(settings.Bell3, AppSettings.DefaultBell3);
         MessageBox.Text = settings.Message;
 
         _currentTheme = ThemeDefinition.ParseThemeId(settings.Theme);
@@ -85,7 +85,7 @@ public partial class MainWindow : Window
 
     private static string GetValidTimeOrDefault(string? text, string fallback)
     {
-        return TimeParser.TryParseMilliseconds(text, out _) ? text!.Trim() : fallback;
+        return TimeParser.NormalizeToMinutesSeconds(text, fallback);
     }
 
     private void SelectThemeComboItem(ThemeId themeId)
@@ -293,6 +293,12 @@ public partial class MainWindow : Window
         if (_isInitializing)
         {
             return;
+        }
+
+        if (sender is TextBox box &&
+            TimeParser.TryParseMilliseconds(box.Text, out long ms))
+        {
+            box.Text = TimeFormatter.FormatMinutesSeconds(ms);
         }
 
         ApplyTimeInputsToEngine();

@@ -30,7 +30,7 @@
 | 待機ボタン | 初期時刻・フェーズ0へ戻す | 同じ（`TimerEngine.Standby()`） |
 | 開始・一時停止 | 開始中は開始無効、待機中は一時停止無効 | 同じ（`UpdateButtonStates()`） |
 | 時刻入力4つ | `time0`〜`time3`（既定 `0:00`, `15:00`, `20:00`, `25:00`） | `InitialTimeBox`, `Bell1Box`〜`Bell3Box`（既定値同じ） |
-| 時刻解析 | `parse_time`（`-`/`−`、`:`/`∶`、秒/`MM:SS`/`H:MM:SS`） | `TimeParser.TryParseMilliseconds`（同じ規則） |
+| 時刻解析 | `parse_time` | `TimeParser.TryParseMilliseconds`（`-`/`−`、`:`/`∶`、入力は分:秒のみ。旧形式の保存値は分:秒へ変換） |
 | 時刻整形 | `format_time`（負値切り上げ、1時間以上 `H:MM:SS`、U+2212） | `TimeFormatter.FormatMilliseconds`（同じ規則） |
 | ベル通過判定 | `last_time < bell && bell <= cur_time` | `TimerEngine.Tick`（一時停止後の二重鳴動なし、強制設定の飛び越しは鳴らさない） |
 | 音声再生 | `Audio("./wav/chime*.mp3")` | `ChimePlayer`（埋め込みリンクを一時ファイルへ書き出し、Windows `mciSendStringW` / macOS `afplay`） |

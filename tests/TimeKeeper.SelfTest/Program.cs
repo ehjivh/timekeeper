@@ -72,14 +72,15 @@ internal static class Program
         AssertTrue(TimeParser.TryParseMilliseconds("0:00", out long ms), "0:00");
         AssertEqual(0L, ms, "0:00");
 
-        AssertTrue(TimeParser.TryParseMilliseconds("45", out ms), "45");
-        AssertEqual(45_000L, ms, "45");
+        AssertTrue(TimeParser.TryParseMilliseconds("90:00", out ms), "90:00");
+        AssertEqual(5_400_000L, ms, "90:00");
 
         AssertTrue(TimeParser.TryParseMilliseconds("15:00", out ms), "15:00");
         AssertEqual(900_000L, ms, "15:00");
 
-        AssertTrue(TimeParser.TryParseMilliseconds("1:02:03", out ms), "1:02:03");
-        AssertEqual(3_723_000L, ms, "1:02:03");
+        AssertEqual("90:00", TimeParser.NormalizeToMinutesSeconds("1:30:00", "0:00"), "legacy H:MM:SS");
+        AssertEqual("0:45", TimeParser.NormalizeToMinutesSeconds("45", "0:00"), "legacy seconds");
+        AssertEqual("15:00", TimeParser.NormalizeToMinutesSeconds("15:00", "0:00"), "canonical");
 
         AssertTrue(TimeParser.TryParseMilliseconds("-5:00", out ms), "-5:00");
         AssertEqual(-300_000L, ms, "-5:00");
@@ -87,7 +88,7 @@ internal static class Program
         AssertTrue(TimeParser.TryParseMilliseconds("\u221210:30", out ms), "U+2212 minus");
         AssertEqual(-630_000L, ms, "U+2212 minus");
 
-        AssertTrue(TimeParser.TryParseMilliseconds("  1\u223605\u223610  ", out ms), "ratio colon and whitespace");
+        AssertTrue(TimeParser.TryParseMilliseconds("  65\u223610  ", out ms), "ratio colon and whitespace");
         AssertEqual(3_910_000L, ms, "ratio colon and whitespace");
 
         AssertTrue(TimeParser.TryParseMilliseconds("-0:00", out ms), "-0:00");
@@ -106,6 +107,9 @@ internal static class Program
             "--1:00",
             "abc",
             "1:2:3:4",
+            "45",
+            "1:02:03",
+            "15:60",
             ":30",
             "12:",
             "1::2",

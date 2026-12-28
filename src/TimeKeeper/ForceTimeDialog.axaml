@@ -7,10 +7,13 @@
         CanResize="False"
         MinWidth="340">
   <StackPanel Margin="20" Spacing="12">
-    <TextBlock Text="設定する時刻を入力してください（例: 15:00、-5:00、1:00:00）"
+    <TextBlock Text="設定する時刻を分:秒で入力してください（例: 15:00、-5:00、90:00）"
                TextWrapping="Wrap" />
     <TextBox x:Name="TimeInputBox"
              PlaceholderText="例: 15:00"
+             Background="#FFFFFF"
+             Foreground="#111111"
+             CaretBrush="#111111"
              FontSize="16" />
     <TextBlock x:Name="ErrorText"
                Foreground="#FF6B6B"

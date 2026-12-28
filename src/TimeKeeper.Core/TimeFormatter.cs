@@ -22,6 +22,20 @@ public static class TimeFormatter
         return FormatNonNegative(milliseconds);
     }
 
+    /// <summary>
+    /// Canonical input form M:SS (minutes may exceed 59, ASCII minus),
+    /// e.g. 0:00, 15:00, -5:00, 90:00.
+    /// </summary>
+    public static string FormatMinutesSeconds(long milliseconds)
+    {
+        long totalSeconds = milliseconds / 1000L;
+        string sign = totalSeconds < 0 ? "-" : string.Empty;
+        long abs = Math.Abs(totalSeconds);
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{sign}{abs / 60L}:{abs % 60L:00}");
+    }
+
     private static string FormatNonNegative(long t)
     {
         long h = t / 3_600_000L;

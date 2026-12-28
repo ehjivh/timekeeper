@@ -92,18 +92,10 @@ public sealed class SettingsStore
     {
         return new AppSettings
         {
-            InitialTime = TimeParser.TryParseMilliseconds(settings.InitialTime, out _)
-                ? settings.InitialTime.Trim()
-                : AppSettings.DefaultInitialTime,
-            Bell1 = TimeParser.TryParseMilliseconds(settings.Bell1, out _)
-                ? settings.Bell1.Trim()
-                : AppSettings.DefaultBell1,
-            Bell2 = TimeParser.TryParseMilliseconds(settings.Bell2, out _)
-                ? settings.Bell2.Trim()
-                : AppSettings.DefaultBell2,
-            Bell3 = TimeParser.TryParseMilliseconds(settings.Bell3, out _)
-                ? settings.Bell3.Trim()
-                : AppSettings.DefaultBell3,
+            InitialTime = TimeParser.NormalizeToMinutesSeconds(settings.InitialTime, AppSettings.DefaultInitialTime),
+            Bell1 = TimeParser.NormalizeToMinutesSeconds(settings.Bell1, AppSettings.DefaultBell1),
+            Bell2 = TimeParser.NormalizeToMinutesSeconds(settings.Bell2, AppSettings.DefaultBell2),
+            Bell3 = TimeParser.NormalizeToMinutesSeconds(settings.Bell3, AppSettings.DefaultBell3),
             Message = settings.Message ?? AppSettings.DefaultMessage,
             Theme = ThemeDefinition.TryParseThemeId(settings.Theme, out ThemeId themeId)
                 ? ThemeDefinition.ToKey(themeId)
