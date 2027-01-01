@@ -4,7 +4,7 @@
 
 - アプリ名: `TimeKeeper`
 - 最新リリース: `v0.2.1`（Windows / macOS ネイティブ版。配布物は GitHub Releases から取得できます）
-- Microsoft Store 表示名: `Time_Keeper`（「タイムキーパー」は予約できなかったため）
+- Microsoft Store: `Time_Keeper` として公開中です（v0.2.1）
 - 対象 OS: Windows 10/11（x64 / arm64）、macOS 12 以降（Apple Silicon arm64 / Intel x64）
 - 技術構成: .NET 11（`net11.0`）、Avalonia 12.2.2（単一 UI / コードビハインド実装）
 
@@ -137,6 +137,7 @@ python3 tools/generate_icons.py --target macos --output dist/icons-mac
 
 ### インストール方法
 
+- **Microsoft Store版（Windows）**: Microsoft Store で `Time_Keeper` を検索してインストールします。証明書の登録は不要です。
 - **Windows ポータブル版**: `01`（x64）または `02`（arm64）の zip を展開し、`TimeKeeper.exe` を実行します。
 - **Windows MSIX版**: 先に `06-...-sideload.cer` をダブルクリックし、「ローカルコンピューター」の「信頼されたルート証明機関」または「信頼されたユーザー」へインストールしてから、`03-...msixupload` 内の `.msixbundle` をダブルクリックしてインストールします。証明書はリリースごとにCIで生成される自己署名証明書のため、更新のたびに新しい証明書の登録が必要です。Microsoft Store経由の場合はこの手順は不要です。
 - **macOS版**: `04`（Apple Silicon）または `05`（Intel）の DMG を開き、`TimeKeeper.app` を Applications へドラッグします。アドホック署名のみで公証されていないため、初回起動時に警告が出た場合は右クリック→「開く」を選択してください。
@@ -149,6 +150,7 @@ macOS 向け `.app` / `.dmg` は**コード署名および Apple 公証なし**�
 
 - [docs/SPEC.md](docs/SPEC.md) — 仕様要約、HTML 版との対応表、未検証項目
 - [docs/STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) — Microsoft Store 提出手順
+- [docs/store-update-v0.2.1.md](docs/store-update-v0.2.1.md) — Microsoft Store 更新用まとめ（v0.2.1 のリリースノート・登録情報）
 - [docs/release-notes/v1.0.0.md](docs/release-notes/v1.0.0.md) — v1.0.0 リリースノート
 - [web/README.md](web/README.md) — Web 版の説明
 
